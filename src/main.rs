@@ -364,7 +364,8 @@ async fn main() {
                             .hypot(game.player.y - previous[1])
                             > 0.001;
                         let ripple = (weather.rain
-                            && ((time * 1.1 + (h % 17) as f64).floor() as u32 + h)
+                            && ((time * 1.1 + (h % 17) as f64).floor() as u32)
+                                .wrapping_add(h)
                                 .is_multiple_of(13))
                             || (near && moving);
                         if ripple {
