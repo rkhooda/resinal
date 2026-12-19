@@ -1,6 +1,6 @@
 # Resinal
 
-Resinal is an atmospheric ASCII exploration game set in a rural village after its lights and inhabitants disappear. This repository contains an **unverified Phase 1 prototype**: it builds and passes its tests, but the graphical launch and playtest remain unverified.
+Resinal is an atmospheric ASCII exploration game set in a rural village after its lights and inhabitants disappear. This repository contains a **Phase 1 prototype**: it builds and passes its tests, and the user reports a successful manual launch, but a full graphical playtest remains unverified.
 
 ## Run
 
