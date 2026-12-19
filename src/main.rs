@@ -155,6 +155,7 @@ async fn main() {
     };
     let mut muted = false;
     let (mut master, mut ambient, mut effects) = (0.5_f32, 0.5_f32, 0.5_f32);
+    let mut zoom = config::ZOOM;
     let mut menu_item = 0_usize;
     let mut lighting_low = false;
     let mut animation = true;
@@ -201,6 +202,12 @@ async fn main() {
                     _ => animation = !animation,
                 }
             }
+        }
+        if is_key_pressed(KeyCode::LeftBracket) {
+            zoom = (zoom - 0.1).max(config::MIN_ZOOM);
+        }
+        if is_key_pressed(KeyCode::RightBracket) {
+            zoom = (zoom + 0.1).min(config::MAX_ZOOM);
         }
         if is_key_pressed(KeyCode::R) {
             weather.rain = !weather.rain;
@@ -306,7 +313,7 @@ async fn main() {
             }
         };
         let screen = [screen_width(), screen_height()];
-        let cell = [config::CELL_W * config::ZOOM, config::CELL_H * config::ZOOM];
+        let cell = [config::CELL_W * zoom, config::CELL_H * zoom];
         camera.update(
             [game.player.x, game.player.y],
             [screen[0] / cell[0], screen[1] / cell[1]],
@@ -488,16 +495,22 @@ async fn main() {
         } else {
             0.0
         };
-        draw_rectangle(p[0] - 5.0, p[1] - 12.0, 10.0, 20.0, color(15, 16, 14));
+        draw_rectangle(
+            p[0] - 5.0 * zoom,
+            p[1] - 12.0 * zoom,
+            10.0 * zoom,
+            20.0 * zoom,
+            color(15, 16, 14),
+        );
         text(
             if game.player.facing[1] < -0.5 {
                 "^"
             } else {
                 "o"
             },
-            p[0] - 4.0,
-            p[1] - 3.0,
-            14,
+            p[0] - 4.0 * zoom,
+            p[1] - 3.0 * zoom,
+            (14.0 * zoom) as u16,
             amber,
         );
         text(
@@ -508,16 +521,16 @@ async fn main() {
             } else {
                 "|"
             },
-            p[0] - 3.0,
-            p[1] + 5.0,
-            14,
+            p[0] - 3.0 * zoom,
+            p[1] + 5.0 * zoom,
+            (14.0 * zoom) as u16,
             color(158, 139, 108),
         );
         text(
             if step > 0.0 { "/" } else { "^" },
-            p[0] - 3.0,
-            p[1] + 11.0,
-            11,
+            p[0] - 3.0 * zoom,
+            p[1] + 11.0 * zoom,
+            (11.0 * zoom) as u16,
             color(126, 120, 98),
         );
         let lantern_side = if game.player.facing[0] < -0.2 {
@@ -527,9 +540,9 @@ async fn main() {
         };
         text(
             if lantern.enabled { "*" } else { "o" },
-            p[0] + lantern_side,
-            p[1] + 7.0,
-            12,
+            p[0] + lantern_side * zoom,
+            p[1] + 7.0 * zoom,
+            (12.0 * zoom) as u16,
             if lantern.enabled {
                 color(238, 175, 76)
             } else {

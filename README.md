@@ -6,7 +6,7 @@ Resinal is an atmospheric ASCII exploration game set in a rural village after it
 
 Install a stable Rust toolchain and the platform dependencies required by Macroquad and CPAL (on Linux, ALSA development headers and libraries), then run `cargo run --release` from the project root. The game embeds its JSON map at compile time; changes require a rebuild.
 
-Move with WASD or the arrow keys. L toggles the lantern; R toggles rain; F toggles fog; G toggles reduced rain; Escape pauses or resumes; Q quits while paused. M toggles mute. In the pause menu, use Up/Down to select audio and graphics settings and Left/Right to adjust them. F3 toggles diagnostics. Settings are not saved.
+Move with WASD or the arrow keys; use [ and ] to adjust camera zoom. L toggles the lantern; R toggles rain; F toggles fog; G toggles reduced rain; Escape pauses or resumes; Q quits while paused. M toggles mute. In the pause menu, use Up/Down to select audio and graphics settings and Left/Right to adjust them. F3 toggles diagnostics. Settings are not saved.
 
 ## Development
 
