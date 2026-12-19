@@ -156,6 +156,7 @@ async fn main() {
     let mut muted = false;
     let (mut master, mut ambient, mut effects) = (0.5_f32, 0.5_f32, 0.5_f32);
     let mut zoom = config::ZOOM;
+    let mut fps_limit = 60_u32;
     let mut menu_item = 0_usize;
     let mut lighting_low = false;
     let mut animation = true;
@@ -167,16 +168,18 @@ async fn main() {
     let mut debug_light = false;
     let mut time = 0.0f64;
     loop {
-        let dt = get_frame_time().clamp(0.0, 0.1);
+        let frame_started = std::time::Instant::now();
+        let frame_dt = get_frame_time();
+        let dt = frame_dt.clamp(0.0, 0.1);
         if is_key_pressed(KeyCode::Escape) {
             paused = !paused;
         }
         if paused {
             if is_key_pressed(KeyCode::Up) {
-                menu_item = (menu_item + 7) % 8;
+                menu_item = (menu_item + 8) % 9;
             }
             if is_key_pressed(KeyCode::Down) {
-                menu_item = (menu_item + 1) % 8;
+                menu_item = (menu_item + 1) % 9;
             }
             let delta = if is_key_pressed(KeyCode::Right) {
                 0.1
@@ -203,7 +206,8 @@ async fn main() {
                         }
                     }
                     6 => weather.fog = !weather.fog,
-                    _ => animation = !animation,
+                    7 => animation = !animation,
+                    _ => fps_limit = if fps_limit == 60 { 30 } else { 60 },
                 }
             }
         }
@@ -707,7 +711,7 @@ async fn main() {
             let lines = format!(
                 "FPS {}  {:.2} ms\nPlayer {:.2}, {:.2}\nCamera {:.2}, {:.2}\nVisible tiles {}  FOV updates {}  Lights {}  Rain {}",
                 get_fps(),
-                dt * 1000.0,
+                frame_dt * 1000.0,
                 game.player.x,
                 game.player.y,
                 camera.x,
@@ -762,6 +766,7 @@ async fn main() {
                 ),
                 format!("Fog {}", if weather.fog { "on" } else { "off" }),
                 format!("Animation {}", if animation { "on" } else { "off" }),
+                format!("FPS limit {fps_limit}"),
             ];
             for (i, label) in labels.iter().enumerate() {
                 text(
@@ -776,10 +781,14 @@ async fn main() {
             text(
                 "Esc resume  Q quit  R rain  F fog  G quality",
                 left,
-                top + 250.0,
+                top + 275.0,
                 14,
                 WHITE,
             );
+        }
+        let frame_target = std::time::Duration::from_secs_f64(1.0 / fps_limit as f64);
+        if let Some(remaining) = frame_target.checked_sub(frame_started.elapsed()) {
+            std::thread::sleep(remaining);
         }
         next_frame().await;
     }
