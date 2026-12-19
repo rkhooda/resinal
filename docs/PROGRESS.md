@@ -1,8 +1,8 @@
 # Progress
 
-## Phase 2 in progress
+## Phase 2.2 in progress
 
-The prototype has a toggleable flickering lantern, a fixed warm cabin light, cached line-of-sight visibility and per-observer exploration buffers. Terrain outside current visibility is remembered as dim static outlines; unexplored terrain is black. Rain and mist are cosmetic, time-based and configurable, and rain is capped at 96 particles. The first cabin has decorative furnishings and a warm lamp. Water and foliage have restrained animated overlays and the player has directional glyphs. F3 shows visibility recalculations, active lights and rain count.
+The prototype has a toggleable flickering lantern, a fixed warm cabin light, cached line-of-sight visibility and per-observer exploration buffers. Terrain outside current visibility is remembered as dim static outlines; unexplored terrain is black. Rain and mist are cosmetic, time-based and configurable, and rain is capped at 96 particles. The first cabin has decorative furnishings and a warm lamp. Water and foliage have restrained animated overlays and the player has directional glyphs. The default zoom is 1.8× and adjustable with [ and ]. F3 exposes counts and optional full-light, collision, field-of-view and illumination overlays.
 
 The visibility system uses integer supercover line-of-sight rather than shadowcasting, with closed diagonal corners. It recomputes on tile movement; the map is currently immutable. Lighting and exploration are separate data structures, and no networking is implemented.
 
@@ -10,7 +10,7 @@ The visibility system uses integer supercover line-of-sight rather than shadowca
 
 `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (16 tests), and `cargo build --release` pass. The tests cover falloff, light state and combination, obstruction, symmetry, exploration, cache behavior, weather bounds, and the existing movement and collision cases.
 
-The user previously reported launching Phase 1 manually. The Phase 2.1 release process started and remained running until stopped manually, but the game window and audio were not inspected in this session. Visual behavior and performance are not verified. No FPS or memory measurement has been made.
+The user previously reported launching Phase 1 manually. The user supplied a screenshot showing the earlier zoomed build. The subsequent lighting, detail and interface changes have not been graphically playtested. Visual behavior and performance are not verified. No FPS or memory measurement has been made.
 
 ## Audio provenance
 
@@ -18,7 +18,7 @@ All sounds are synthesized by original code at runtime; there are no external so
 
 ## Outstanding work
 
-Phase 2 is not complete. Procedural audio is implemented but has not been auditioned on an audio device; master, ambient and effects levels can be adjusted in the pause menu. Water ripples, vegetation, lighting quality, cabin details and procedural audio need visual and auditory evaluation and tuning. The pause menu provides basic lighting, rain, fog and animation options; a 30/60 FPS limiter is not implemented. Foliage depth and player occlusion remain incomplete. Audio supports f32, i16 and u16 output devices and its terrain and cabin cues are simple synthesized approximations. Perception now requires both geometric sight and sufficient illumination; previously explored terrain remains dimly visible. The current interior details are decorative and do not affect collision. The default font, glyph alignment and batching remain unverified. Exploration and settings do not persist across launches.
+Phase 2 is not complete. Procedural audio is implemented but has not been auditioned on an audio device; master, ambient and effects levels can be adjusted in the pause menu. Water ripples, vegetation, lighting quality, cabin details and procedural audio need visual and auditory evaluation and tuning. The pause menu provides basic lighting, rain, fog, animation and 30/60 FPS options. Frame pacing uses a sleep before the presentation step and depends on operating-system scheduling and display synchronization; actual rates remain unmeasured. A limited foreground foliage overlap has been added but needs visual playtesting; comprehensive depth sorting and a handcrafted clearing redesign remain outstanding. Audio supports f32, i16 and u16 output devices and its terrain and cabin cues are simple synthesized approximations. Perception now requires both geometric sight and sufficient illumination; previously explored terrain remains dimly visible. The current interior details are decorative and do not affect collision. The default font, glyph alignment and batching remain unverified. Exploration and settings do not persist across launches.
 
 ## Manual playtest checklist
 
@@ -28,4 +28,4 @@ Phase 2 is not complete. Procedural audio is implemented but has not been auditi
 - Visit the cabin northeast of spawn; inspect its entry, interior lighting and silhouettes.
 - Toggle R, F and G and exercise every pause-menu setting; inspect rain, mist, water, foliage and the directional player for readability and distracting artifacts.
 - Listen for wind, rain, lantern, water, footsteps and cabin ambience; test volume controls, mute and behavior without a usable audio device.
-- Toggle F3 and check diagnostic counts; observe FPS and measure memory with platform tools on representative hardware. The displayed frame time is capped at 100 ms.
+- Toggle F3 and test 1–4, including full-light mode; check diagnostic counts and zoom; observe FPS and measure memory with platform tools on representative hardware. Displayed frame time uses the unclamped frame delta; performance has not been measured.
