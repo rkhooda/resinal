@@ -694,8 +694,26 @@ async fn main() {
                 color(80, 75, 64)
             },
         );
-        draw_rectangle(14.0, 14.0, 245.0, 42.0, Color::from_rgba(10, 15, 13, 195));
-        text("THE CLEARING", 24.0, 31.0, 15, color(201, 185, 149));
+        // A nearby visible tree to the south overlaps only the lower edge of the player.
+        let player_tile = [game.player.x.floor() as i32, game.player.y.floor() as i32];
+        let tree_y = player_tile[1] + 1;
+        for tree_x in player_tile[0] - 1..=player_tile[0] + 1 {
+            if game.world.tile(tree_x, tree_y) == Some(Terrain::Tree)
+                && perception.state(tree_x, tree_y) == Discovery::Visible
+                && perception.state(player_tile[0], player_tile[1]) == Discovery::Visible
+                && (tree_x as f32 + 0.5 - game.player.x).abs() < 0.9
+            {
+                text(
+                    "^",
+                    p[0] + 1.0 * zoom,
+                    p[1] + 10.0 * zoom,
+                    (9.0 * zoom) as u16,
+                    shade(color(64, 95, 52), visual_light(tree_x, tree_y), false),
+                );
+            }
+        }
+        draw_rectangle(14.0, 14.0, 280.0, 52.0, Color::from_rgba(10, 15, 13, 195));
+        text("THE CLEARING", 24.0, 35.0, 19, color(201, 185, 149));
         text(
             if lantern.enabled {
                 "L lantern on  ·  Esc pause"
@@ -703,8 +721,8 @@ async fn main() {
                 "L lantern off  ·  Esc pause"
             },
             24.0,
-            47.0,
-            12,
+            57.0,
+            15,
             color(129, 139, 119),
         );
         if debug {
@@ -718,7 +736,7 @@ async fn main() {
                 camera.y,
                 visible, vision.calculations, if lantern.enabled { 2 } else { 1 }, rain_count
             );
-            draw_rectangle(14.0, 66.0, 480.0, 120.0, Color::from_rgba(0, 0, 0, 190));
+            draw_rectangle(14.0, 72.0, 480.0, 120.0, Color::from_rgba(0, 0, 0, 190));
             text(
                 "1 full light  2 collision  3 FOV  4 light values  [ ] zoom",
                 24.0,
