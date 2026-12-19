@@ -4,7 +4,7 @@ use resinal::{
     config,
     game::{Action, Game},
     lighting::Light,
-    visibility::{Discovery, Vision},
+    visibility::{Discovery, Perception, Vision},
     weather::Weather,
     world::{Terrain, World},
 };
@@ -120,6 +120,7 @@ async fn main() {
     let mut game = Game::new(world);
     let mut camera = Camera::new(game.player.x, game.player.y);
     let mut vision = Vision::new(&game.world);
+    let mut perception = Perception::new(&game.world);
     let mut cabin_vision = Vision::new(&game.world);
     cabin_vision.update(&game.world, [65, 38], 9);
     let mut lantern = Light {
@@ -195,6 +196,7 @@ async fn main() {
             };
             (player_light + cabin_light).min(1.0)
         };
+        perception.update(&vision, illumination);
         let screen = [screen_width(), screen_height()];
         let cell = [config::CELL_W * config::ZOOM, config::CELL_H * config::ZOOM];
         camera.update(
@@ -216,7 +218,7 @@ async fn main() {
         for y in miny..maxy {
             for x in minx..maxx {
                 if let Some(t) = game.world.tile(x, y) {
-                    let state = vision.state(x, y);
+                    let state = perception.state(x, y);
                     if state == Discovery::Unexplored {
                         continue;
                     }
@@ -245,7 +247,7 @@ async fn main() {
         for y in miny..maxy {
             for x in minx..maxx {
                 if let Some(t) = game.world.tile(x, y) {
-                    let state = vision.state(x, y);
+                    let state = perception.state(x, y);
                     if state == Discovery::Unexplored {
                         continue;
                     }
@@ -282,7 +284,7 @@ async fn main() {
                 .rem_euclid(screen[1].max(1.0));
             let wp = camera.screen_to_world([sx, sy], screen, cell);
             let (x, y) = (wp[0].floor() as i32, wp[1].floor() as i32);
-            if vision.state(x, y) == Discovery::Visible
+            if perception.state(x, y) == Discovery::Visible
                 && illumination(x, y) > 0.08
                 && game.world.tile(x, y) != Some(Terrain::Floor)
             {
@@ -299,7 +301,7 @@ async fn main() {
         if weather.fog {
             for y in miny..maxy {
                 for x in minx..maxx {
-                    if vision.state(x, y) != Discovery::Visible {
+                    if perception.state(x, y) != Discovery::Visible {
                         continue;
                     }
                     let terrain = game.world.tile(x, y);

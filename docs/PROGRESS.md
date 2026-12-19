@@ -14,7 +14,7 @@ The user previously reported launching Phase 1 manually. A Phase 2 release proce
 
 ## Outstanding work
 
-Phase 2 is not complete. Ambient audio, sound assets and audio controls have not been implemented. Water ripples, movement-reactive vegetation, layered foliage, a lighting-quality setting, and richer cabin atmosphere remain to be implemented or evaluated. Rain and mist need visual tuning; the reduced setting currently only reduces rain. Visibility is geometric and marks terrain explored even when the lantern is off. The current interior details are decorative and do not affect collision. The default font, glyph alignment and batching remain unverified. Exploration and settings do not persist across launches.
+Phase 2 is not complete. Ambient audio, sound assets and audio controls have not been implemented. Water ripples, movement-reactive vegetation, layered foliage, a lighting-quality setting, and richer cabin atmosphere remain to be implemented or evaluated. Rain and mist need visual tuning; the reduced setting currently only reduces rain. Perception now requires both geometric sight and sufficient illumination; previously explored terrain remains dimly visible. The current interior details are decorative and do not affect collision. The default font, glyph alignment and batching remain unverified. Exploration and settings do not persist across launches.
 
 ## Manual playtest checklist
 

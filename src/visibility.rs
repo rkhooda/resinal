@@ -60,6 +60,52 @@ impl Vision {
         }
     }
 }
+/// An observer's perception combines geometric sight with independently computed light.
+/// Exploration is retained when a cell becomes dark or leaves line of sight.
+pub struct Perception {
+    width: usize,
+    height: usize,
+    visible: Vec<bool>,
+    explored: Vec<bool>,
+}
+impl Perception {
+    pub fn new(world: &World) -> Self {
+        let len = world.width * world.height;
+        Self {
+            width: world.width,
+            height: world.height,
+            visible: vec![false; len],
+            explored: vec![false; len],
+        }
+    }
+    pub fn update(&mut self, geometry: &Vision, light: impl Fn(i32, i32) -> f32) {
+        self.visible.fill(false);
+        if let Some((ox, oy, radius)) = geometry.last {
+            for y in (oy - radius).max(0)..=(oy + radius).min(self.height as i32 - 1) {
+                for x in (ox - radius).max(0)..=(ox + radius).min(self.width as i32 - 1) {
+                    let i = y as usize * self.width + x as usize;
+                    if geometry.visible[i] && light(x, y) >= 0.025 {
+                        self.visible[i] = true;
+                        self.explored[i] = true;
+                    }
+                }
+            }
+        }
+    }
+    pub fn state(&self, x: i32, y: i32) -> Discovery {
+        if x < 0 || y < 0 || x as usize >= self.width || y as usize >= self.height {
+            return Discovery::Unexplored;
+        }
+        let i = y as usize * self.width + x as usize;
+        if self.visible[i] {
+            Discovery::Visible
+        } else if self.explored[i] {
+            Discovery::Explored
+        } else {
+            Discovery::Unexplored
+        }
+    }
+}
 /// Integer supercover line of sight. Diagonal passage between two opaque cells is blocked.
 pub fn line_visible(world: &World, from: [i32; 2], to: [i32; 2]) -> bool {
     let (mut x, mut y) = (from[0], from[1]);
@@ -142,5 +188,22 @@ mod tests {
         assert_eq!(a.calculations, 1);
         a.update(&w, [5, 5], 2);
         assert_eq!(a.state(1, 1), Discovery::Explored);
+    }
+    #[test]
+    fn perception_requires_light_and_preserves_memory() {
+        let w = world();
+        let mut geometry = Vision::new(&w);
+        let mut perception = Perception::new(&w);
+        geometry.update(&w, [1, 1], 6);
+        perception.update(&geometry, |_, _| 0.0);
+        assert_eq!(perception.state(1, 1), Discovery::Unexplored);
+        perception.update(&geometry, |x, y| if (x, y) == (2, 1) { 0.5 } else { 0.0 });
+        assert_eq!(perception.state(2, 1), Discovery::Visible);
+        assert_eq!(perception.state(1, 1), Discovery::Unexplored);
+        perception.update(&geometry, |_, _| 0.0);
+        assert_eq!(perception.state(2, 1), Discovery::Explored);
+        perception.update(&geometry, |_, _| 1.0);
+        assert_eq!(perception.state(4, 3), Discovery::Unexplored);
+        assert_eq!(geometry.calculations, 1);
     }
 }
