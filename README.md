@@ -1,13 +1,13 @@
 # Resinal
 
-Resinal is an atmospheric ASCII exploration game set in a rural village after its lights and inhabitants disappear. This repository contains a **Phase 1 prototype**: it builds and passes its tests, and the user reports a successful manual launch, but a full graphical playtest remains unverified.
+Resinal is an atmospheric ASCII exploration game set in a rural village after its lights and inhabitants disappear. Phase 2 is in progress: lantern lighting, visibility, exploration, rain and mist are present, but audio and a full visual playtest are still outstanding.
 
 ## Run
 
-Install a stable Rust toolchain and the platform dependencies required by Macroquad, then run `cargo run --release` from the project root. The game embeds its external JSON map at compile time. Changes to the map require a rebuild.
+Install a stable Rust toolchain and the platform dependencies required by Macroquad, then run `cargo run --release` from the project root. The game embeds its JSON map at compile time; changes require a rebuild.
 
-Move with WASD or the arrow keys, including diagonals. Escape pauses or resumes; Q quits while paused. F3 toggles diagnostic information.
+Move with WASD or the arrow keys. L toggles the lantern; R toggles rain; F toggles fog; G toggles reduced rain; Escape pauses or resumes; Q quits while paused. F3 toggles diagnostics. Settings are not saved.
 
 ## Development
 
-Run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `cargo build --release`. Run the game and check movement, collisions, resizing, animation and frame rate on a real display. See [architecture](docs/ARCHITECTURE.md), [design](docs/GAME_DESIGN.md), [roadmap](docs/ROADMAP.md), and [progress](docs/PROGRESS.md).
+Run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `cargo build --release`. See [architecture](docs/ARCHITECTURE.md), [design](docs/GAME_DESIGN.md), [roadmap](docs/ROADMAP.md), and [progress and manual checklist](docs/PROGRESS.md).

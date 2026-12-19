@@ -1,24 +1,26 @@
 # Progress
 
-## Implemented
+## Phase 2 in progress
 
-- External 100 × 100 prototype map with paths, water, trees, rocks, fencing and two structures.
-- Renderer-independent movement, collision, terrain properties and camera calculations; tests cover core cases.
-- Macroquad viewport rendering, procedural tile variation, animated water and grass, player, pause and debug overlay.
-- Documentation and development instructions.
+The prototype has a toggleable flickering lantern, a fixed warm cabin light, cached line-of-sight visibility and per-observer exploration buffers. Terrain outside current visibility is remembered as dim static outlines; unexplored terrain is black. Rain and mist are cosmetic, time-based and configurable, and rain is capped at 96 particles. The first cabin has a few static interior glyphs. F3 shows visibility recalculations, active lights and rain count.
 
-## Automated verification
+The visibility system uses integer supercover line-of-sight rather than shadowcasting, with closed diagonal corners. It recomputes on tile movement; the map is currently immutable. Lighting and exploration are separate data structures, and no networking is implemented.
 
-With Rust 1.100.1, `cargo fmt --check`, `cargo clippy --offline --all-targets -- -D warnings`, and `cargo test --offline` pass (8 tests). `cargo build --offline --release` succeeds; the executable was 864 KiB on this machine. A map connectivity check found both structure interiors reachable from the spawn.
+## Verification
 
-## Manual launch
+`cargo fmt --check`, `cargo clippy --offline --all-targets -- -D warnings`, `cargo test --offline` (14 tests), and `cargo build --offline --release` pass. The tests cover falloff, light state and combination, obstruction, symmetry, exploration, cache behavior, weather bounds, and the existing movement and collision cases.
 
-The user reports successfully launching the game manually on their Mac. A separate launch attempt in the agent's execution environment failed to create a macOS OpenGL pixel format; that is an environment-specific limitation and is not evidence of a game defect.
+The user previously reported launching Phase 1 manually. A Phase 2 release process started in this session and remained running, but no game window was available to inspect through the computer interface; it was stopped manually. Visual behavior and performance are not verified. No FPS or memory measurement has been made.
 
-## Outstanding checks and limitations
+## Outstanding work
 
-The successful launch does not establish that visual appearance, glyph alignment, animation, resizing, controls and collision behavior have been playtested. No FPS or memory measurement is available. The renderer relies on Macroquad's default font rather than a verified licensed monospaced font and explicit glyph atlas; glyph coverage, alignment and batching require verification. Frame timing in the debug overlay is capped at 100 ms and therefore does not accurately report longer frames. Phase 1 acceptance criteria are not yet fully verified.
+Phase 2 is not complete. Ambient audio, sound assets and audio controls have not been implemented. Water ripples, movement-reactive vegetation, layered foliage, a lighting-quality setting, and richer cabin atmosphere remain to be implemented or evaluated. Rain and mist need visual tuning; the reduced setting currently only reduces rain. Visibility is geometric and marks terrain explored even when the lantern is off. The current interior details are decorative and do not affect collision. The default font, glyph alignment and batching remain unverified. Exploration and settings do not persist across launches.
 
-## Next steps
+## Manual playtest checklist
 
-Verify the font and glyph atlas, playtest and tune the environment, measure FPS and memory, and rerun checks after changes. Phase 2 has not started.
+- Launch with `cargo run --release`; check the window, resize behavior, glyph alignment, movement and collision.
+- Toggle L and walk around trees, corners and cabin walls; check darkness, light falloff, flicker, shadow leaks and visibility transitions.
+- Explore an area, move away, and verify unexplored darkness and dim, static remembered terrain.
+- Visit the cabin northeast of spawn; inspect its entry, interior lighting and silhouettes.
+- Toggle R, F and G; inspect rain, mist, water and foliage for readability and distracting artifacts.
+- Toggle F3 and check diagnostic counts; observe FPS and measure memory with platform tools on representative hardware. The displayed frame time is capped at 100 ms.
