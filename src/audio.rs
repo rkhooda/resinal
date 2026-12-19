@@ -35,49 +35,70 @@ impl AudioEngine {
             .default_output_device()
             .ok_or("no output device")?;
         let config = device.default_output_config().map_err(|e| e.to_string())?;
-        if config.sample_format() != cpal::SampleFormat::F32 {
-            return Err("unsupported output sample format".into());
-        }
         let channels = config.channels() as usize;
         let rate = config.sample_rate().0 as f32;
         let controls = Arc::new(AudioControls::default());
         AudioControls::set(&controls.master, 0.5);
         AudioControls::set(&controls.ambient, 0.5);
         AudioControls::set(&controls.effects, 0.5);
-        let shared = Arc::clone(&controls);
-        let mut synth = Synth::new(rate);
-        let stream = device
-            .build_output_stream(
-                &config.into(),
-                move |out: &mut [f32], _| {
-                    let targets = [
-                        AudioControls::get(&shared.master),
-                        AudioControls::get(&shared.ambient),
-                        AudioControls::get(&shared.effects),
-                        AudioControls::get(&shared.rain),
-                        AudioControls::get(&shared.water),
-                        AudioControls::get(&shared.cabin),
-                        AudioControls::get(&shared.lantern),
-                        AudioControls::get(&shared.moving),
-                        AudioControls::get(&shared.surface),
-                    ];
-                    for frame in out.chunks_mut(channels) {
-                        let sample = synth.sample(targets);
-                        for v in frame {
-                            *v = sample;
-                        }
-                    }
-                },
-                |err| eprintln!("Audio output stopped: {err}"),
-                None,
-            )
-            .map_err(|e| e.to_string())?;
+        let format = config.sample_format();
+        let config = config.into();
+        let stream = match format {
+            cpal::SampleFormat::F32 => {
+                build_stream::<f32>(&device, &config, Arc::clone(&controls), channels, rate)
+            }
+            cpal::SampleFormat::I16 => {
+                build_stream::<i16>(&device, &config, Arc::clone(&controls), channels, rate)
+            }
+            cpal::SampleFormat::U16 => {
+                build_stream::<u16>(&device, &config, Arc::clone(&controls), channels, rate)
+            }
+            _ => return Err(format!("unsupported output sample format: {format:?}")),
+        }?;
         stream.play().map_err(|e| e.to_string())?;
         Ok(Self {
             controls,
             _stream: stream,
         })
     }
+}
+fn build_stream<T>(
+    device: &cpal::Device,
+    config: &cpal::StreamConfig,
+    shared: Arc<AudioControls>,
+    channels: usize,
+    rate: f32,
+) -> Result<cpal::Stream, String>
+where
+    T: cpal::SizedSample + cpal::FromSample<f32>,
+{
+    let mut synth = Synth::new(rate);
+    device
+        .build_output_stream(
+            config,
+            move |out: &mut [T], _| {
+                let targets = [
+                    AudioControls::get(&shared.master),
+                    AudioControls::get(&shared.ambient),
+                    AudioControls::get(&shared.effects),
+                    AudioControls::get(&shared.rain),
+                    AudioControls::get(&shared.water),
+                    AudioControls::get(&shared.cabin),
+                    AudioControls::get(&shared.lantern),
+                    AudioControls::get(&shared.moving),
+                    AudioControls::get(&shared.surface),
+                ];
+                for frame in out.chunks_mut(channels) {
+                    let sample = T::from_sample(synth.sample(targets));
+                    for v in frame {
+                        *v = sample;
+                    }
+                }
+            },
+            |err| eprintln!("Audio output stopped: {err}"),
+            None,
+        )
+        .map_err(|e| e.to_string())
 }
 struct Synth {
     rate: f32,
