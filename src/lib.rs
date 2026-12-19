@@ -3,6 +3,7 @@ pub mod config;
 pub mod game;
 pub mod world;
 
+pub mod audio;
 pub mod lighting;
 pub mod visibility;
 pub mod weather;

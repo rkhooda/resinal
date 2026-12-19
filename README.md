@@ -1,12 +1,12 @@
 # Resinal
 
-Resinal is an atmospheric ASCII exploration game set in a rural village after its lights and inhabitants disappear. Phase 2 is in progress: lantern lighting, visibility, exploration, rain and mist are present, but audio and a full visual playtest are still outstanding.
+Resinal is an atmospheric ASCII exploration game set in a rural village after its lights and inhabitants disappear. Phase 2 is in progress: lantern lighting, visibility, exploration, rain and mist are present, and procedural audio are present, but visual and audio playtesting remain outstanding.
 
 ## Run
 
-Install a stable Rust toolchain and the platform dependencies required by Macroquad, then run `cargo run --release` from the project root. The game embeds its JSON map at compile time; changes require a rebuild.
+Install a stable Rust toolchain and the platform dependencies required by Macroquad and CPAL (on Linux, ALSA development headers and libraries), then run `cargo run --release` from the project root. The game embeds its JSON map at compile time; changes require a rebuild.
 
-Move with WASD or the arrow keys. L toggles the lantern; R toggles rain; F toggles fog; G toggles reduced rain; Escape pauses or resumes; Q quits while paused. F3 toggles diagnostics. Settings are not saved.
+Move with WASD or the arrow keys. L toggles the lantern; R toggles rain; F toggles fog; G toggles reduced rain; Escape pauses or resumes; Q quits while paused. M toggles mute. F3 toggles diagnostics. Settings are not saved.
 
 ## Development
 

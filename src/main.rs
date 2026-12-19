@@ -1,5 +1,6 @@
 use macroquad::prelude::*;
 use resinal::{
+    audio::{AudioControls, AudioEngine},
     camera::Camera,
     config,
     game::{Action, Game},
@@ -138,6 +139,14 @@ async fn main() {
         enabled: true,
     };
     let mut weather = Weather::default();
+    let audio = match AudioEngine::start() {
+        Ok(engine) => Some(engine),
+        Err(err) => {
+            eprintln!("Audio unavailable: {err}");
+            None
+        }
+    };
+    let mut muted = false;
     let mut paused = false;
     let mut debug = false;
     let mut time = 0.0f64;
@@ -155,6 +164,9 @@ async fn main() {
         if is_key_pressed(KeyCode::G) {
             weather.reduced = !weather.reduced;
         }
+        if is_key_pressed(KeyCode::M) {
+            muted = !muted;
+        }
         if is_key_pressed(KeyCode::L) {
             lantern.enabled = !lantern.enabled;
         }
@@ -164,6 +176,7 @@ async fn main() {
         if paused && is_key_pressed(KeyCode::Q) {
             break;
         }
+        let previous = [game.player.x, game.player.y];
         if !paused {
             let x = (is_key_down(KeyCode::D) || is_key_down(KeyCode::Right)) as i32
                 - (is_key_down(KeyCode::A) || is_key_down(KeyCode::Left)) as i32;
@@ -177,6 +190,44 @@ async fn main() {
                 dt,
             );
             time += dt as f64;
+        }
+        if let Some(engine) = &audio {
+            let controls = &engine.controls;
+            AudioControls::set(&controls.master, if muted { 0.0 } else { 0.5 });
+            AudioControls::set(&controls.rain, weather.rain_count(time) as f32 / 96.0);
+            AudioControls::set(&controls.lantern, if lantern.enabled { 1.0 } else { 0.0 });
+            let px = game.player.x.floor() as i32;
+            let py = game.player.y.floor() as i32;
+            let cabin = (61..=70).contains(&px) && (35..=42).contains(&py);
+            AudioControls::set(&controls.cabin, if cabin { 1.0 } else { 0.0 });
+            let mut water = 0.0_f32;
+            for y in py - 6..=py + 6 {
+                for x in px - 6..=px + 6 {
+                    if game.world.tile(x, y) == Some(Terrain::Water) {
+                        let d = ((x - px) as f32).hypot((y - py) as f32);
+                        water = water.max((1.0 - d / 7.0).max(0.0));
+                    }
+                }
+            }
+            AudioControls::set(&controls.water, water);
+            AudioControls::set(
+                &controls.moving,
+                if !paused
+                    && (game.player.x - previous[0]).hypot(game.player.y - previous[1]) > 0.001
+                {
+                    1.0
+                } else {
+                    0.0
+                },
+            );
+            AudioControls::set(
+                &controls.surface,
+                if game.world.tile(px, py) == Some(Terrain::Floor) {
+                    1.0
+                } else {
+                    0.0
+                },
+            );
         }
         lantern.position = [game.player.x, game.player.y];
         lantern.intensity =
@@ -396,7 +447,7 @@ async fn main() {
                 amber,
             );
             text(
-                "Esc resume  Q quit  R rain  F fog  G quality",
+                "Esc resume  Q quit  R rain  F fog  G quality  M mute",
                 screen[0] / 2.0 - 165.0,
                 screen[1] / 2.0 + 16.0,
                 16,

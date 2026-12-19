@@ -12,9 +12,13 @@ The visibility system uses integer supercover line-of-sight rather than shadowca
 
 The user previously reported launching Phase 1 manually. A Phase 2 release process started in this session and remained running, but no game window was available to inspect through the computer interface; it was stopped manually. Visual behavior and performance are not verified. No FPS or memory measurement has been made.
 
+## Audio provenance
+
+All sounds are synthesized by original code at runtime; there are no external sound assets. The CPAL dependency is MIT-licensed. Audio initialization errors are reported and leave the game running silently. The current output supports f32 audio devices only.
+
 ## Outstanding work
 
-Phase 2 is not complete. Ambient audio, sound assets and audio controls have not been implemented. Water ripples, movement-reactive vegetation, layered foliage, a lighting-quality setting, and richer cabin atmosphere remain to be implemented or evaluated. Rain and mist need visual tuning; the reduced setting currently only reduces rain. Perception now requires both geometric sight and sufficient illumination; previously explored terrain remains dimly visible. The current interior details are decorative and do not affect collision. The default font, glyph alignment and batching remain unverified. Exploration and settings do not persist across launches.
+Phase 2 is not complete. Procedural audio is implemented but has not been auditioned on an audio device; master, ambient and effects controls still need a settings interface. Water ripples, movement-reactive vegetation, layered foliage, a lighting-quality setting, and richer cabin atmosphere remain to be implemented or evaluated. Rain and mist need visual tuning; the reduced setting currently only reduces rain. Perception now requires both geometric sight and sufficient illumination; previously explored terrain remains dimly visible. The current interior details are decorative and do not affect collision. The default font, glyph alignment and batching remain unverified. Exploration and settings do not persist across launches.
 
 ## Manual playtest checklist
 
