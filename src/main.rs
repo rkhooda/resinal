@@ -147,6 +147,8 @@ async fn main() {
         }
     };
     let mut muted = false;
+    let (mut master, mut ambient, mut effects) = (0.5_f32, 0.5_f32, 0.5_f32);
+    let mut menu_item = 0_usize;
     let mut paused = false;
     let mut debug = false;
     let mut time = 0.0f64;
@@ -154,6 +156,29 @@ async fn main() {
         let dt = get_frame_time().clamp(0.0, 0.1);
         if is_key_pressed(KeyCode::Escape) {
             paused = !paused;
+        }
+        if paused {
+            if is_key_pressed(KeyCode::Up) {
+                menu_item = (menu_item + 3) % 4;
+            }
+            if is_key_pressed(KeyCode::Down) {
+                menu_item = (menu_item + 1) % 4;
+            }
+            let delta = if is_key_pressed(KeyCode::Right) {
+                0.1
+            } else if is_key_pressed(KeyCode::Left) {
+                -0.1
+            } else {
+                0.0
+            };
+            if delta != 0.0 {
+                match menu_item {
+                    0 => master = (master + delta).clamp(0.0, 1.0),
+                    1 => ambient = (ambient + delta).clamp(0.0, 1.0),
+                    2 => effects = (effects + delta).clamp(0.0, 1.0),
+                    _ => muted = !muted,
+                }
+            }
         }
         if is_key_pressed(KeyCode::R) {
             weather.rain = !weather.rain;
@@ -193,7 +218,9 @@ async fn main() {
         }
         if let Some(engine) = &audio {
             let controls = &engine.controls;
-            AudioControls::set(&controls.master, if muted { 0.0 } else { 0.5 });
+            AudioControls::set(&controls.master, if muted { 0.0 } else { master });
+            AudioControls::set(&controls.ambient, ambient);
+            AudioControls::set(&controls.effects, effects);
             AudioControls::set(&controls.rain, weather.rain_count(time) as f32 / 96.0);
             AudioControls::set(&controls.lantern, if lantern.enabled { 1.0 } else { 0.0 });
             let px = game.player.x.floor() as i32;
@@ -439,18 +466,37 @@ async fn main() {
                 screen[1],
                 Color::from_rgba(0, 0, 0, 155),
             );
+            let left = screen[0] / 2.0 - 170.0;
+            let top = screen[1] / 2.0 - 110.0;
+            text("PAUSED", left, top, 24, amber);
             text(
-                "PAUSED",
-                screen[0] / 2.0 - 40.0,
-                screen[1] / 2.0 - 16.0,
-                24,
-                amber,
+                "Up / Down select    Left / Right change",
+                left,
+                top + 25.0,
+                15,
+                WHITE,
             );
+            let labels = [
+                format!("Master volume  {:3}%", (master * 100.0).round() as u32),
+                format!("Ambient volume {:3}%", (ambient * 100.0).round() as u32),
+                format!("Effects volume {:3}%", (effects * 100.0).round() as u32),
+                format!("Mute {}", if muted { "on" } else { "off" }),
+            ];
+            for (i, label) in labels.iter().enumerate() {
+                text(
+                    if i == menu_item { ">" } else { " " },
+                    left,
+                    top + 55.0 + i as f32 * 22.0,
+                    16,
+                    amber,
+                );
+                text(label, left + 20.0, top + 55.0 + i as f32 * 22.0, 16, WHITE);
+            }
             text(
-                "Esc resume  Q quit  R rain  F fog  G quality  M mute",
-                screen[0] / 2.0 - 165.0,
-                screen[1] / 2.0 + 16.0,
-                16,
+                "Esc resume  Q quit  R rain  F fog  G quality",
+                left,
+                top + 158.0,
+                14,
                 WHITE,
             );
         }
