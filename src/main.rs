@@ -1,0 +1,241 @@
+use macroquad::prelude::*;
+use resinal::{
+    camera::Camera,
+    config,
+    game::{Action, Game},
+    world::{Terrain, World},
+};
+
+fn window_conf() -> Conf {
+    Conf {
+        window_title: "Resinal".into(),
+        window_width: 1280,
+        window_height: 720,
+        window_resizable: true,
+        ..Default::default()
+    }
+}
+fn color(r: u8, g: u8, b: u8) -> Color {
+    Color::from_rgba(r, g, b, 255)
+}
+fn hash(x: i32, y: i32) -> u32 {
+    (x as u32).wrapping_mul(0x8da6b343) ^ (y as u32).wrapping_mul(0xd8163841)
+}
+fn appearance(t: Terrain, x: i32, y: i32, time: f64) -> (char, Color, Color) {
+    let h = hash(x, y);
+    let pick = |s: &[u8], index: usize| s[index % s.len()] as char;
+    match t {
+        Terrain::Grass => {
+            let sway = if h.is_multiple_of(13) {
+                (time / 2.4 + (h % 7) as f64).floor() as usize
+            } else {
+                0
+            };
+            (
+                pick(b",.';:|/\\", h as usize + sway),
+                color(57 + (h % 15) as u8, 76 + (h % 20) as u8, 48),
+                color(19, 29 + (h % 5) as u8, 22),
+            )
+        }
+        Terrain::Path => (
+            pick(b".,'`:;-", h as usize),
+            color(113 + (h % 19) as u8, 94, 70),
+            color(48 + (h % 7) as u8, 40, 31),
+        ),
+        Terrain::Water => (
+            pick(
+                b"~=.-",
+                h as usize + (time / 1.3 + (h % 5) as f64).floor() as usize,
+            ),
+            color(87, 111 + (h % 15) as u8, 116),
+            color(25, 42, 48),
+        ),
+        Terrain::Tree => (
+            pick(b"%#*+@", h as usize),
+            color(54 + (h % 18) as u8, 77 + (h % 24) as u8, 51),
+            color(14, 25, 18),
+        ),
+        Terrain::Rock => (
+            pick(b"%#*", h as usize),
+            color(110, 112, 100),
+            color(37, 41, 35),
+        ),
+        Terrain::Fence => (
+            pick(b"|=|+", h as usize),
+            color(140, 113, 78),
+            color(38, 34, 27),
+        ),
+        Terrain::Wall => (
+            pick(b"#%|", h as usize),
+            color(126, 102, 73),
+            color(42, 32, 26),
+        ),
+        Terrain::Floor => (
+            pick(b".-'", h as usize),
+            color(110, 90, 65),
+            color(38, 32, 26),
+        ),
+    }
+}
+fn text(s: &str, x: f32, y: f32, size: u16, c: Color) {
+    draw_text_ex(
+        s,
+        x,
+        y,
+        TextParams {
+            font_size: size,
+            color: c,
+            ..Default::default()
+        },
+    );
+}
+#[macroquad::main(window_conf)]
+async fn main() {
+    let world =
+        World::load(include_str!("../assets/map.json")).expect("embedded map must be valid");
+    let mut game = Game::new(world);
+    let mut camera = Camera::new(game.player.x, game.player.y);
+    let mut paused = false;
+    let mut debug = false;
+    let mut time = 0.0f64;
+    loop {
+        let dt = get_frame_time().clamp(0.0, 0.1);
+        if is_key_pressed(KeyCode::Escape) {
+            paused = !paused;
+        }
+        if is_key_pressed(KeyCode::F3) {
+            debug = !debug;
+        }
+        if paused && is_key_pressed(KeyCode::Q) {
+            break;
+        }
+        if !paused {
+            let x = (is_key_down(KeyCode::D) || is_key_down(KeyCode::Right)) as i32
+                - (is_key_down(KeyCode::A) || is_key_down(KeyCode::Left)) as i32;
+            let y = (is_key_down(KeyCode::S) || is_key_down(KeyCode::Down)) as i32
+                - (is_key_down(KeyCode::W) || is_key_down(KeyCode::Up)) as i32;
+            game.update(
+                Action {
+                    x: x as f32,
+                    y: y as f32,
+                },
+                dt,
+            );
+            time += dt as f64;
+        }
+        let screen = [screen_width(), screen_height()];
+        let cell = [config::CELL_W * config::ZOOM, config::CELL_H * config::ZOOM];
+        camera.update(
+            [game.player.x, game.player.y],
+            [screen[0] / cell[0], screen[1] / cell[1]],
+            [game.world.width as f32, game.world.height as f32],
+            dt,
+        );
+        let origin = camera.origin(screen, cell);
+        let top = camera.screen_to_world([0.0, 0.0], screen, cell);
+        let bottom = camera.screen_to_world(screen, screen, cell);
+        let minx = (top[0].floor() as i32).max(0);
+        let miny = (top[1].floor() as i32).max(0);
+        let maxx = (bottom[0].ceil() as i32).min(game.world.width as i32);
+        let maxy = (bottom[1].ceil() as i32).min(game.world.height as i32);
+        clear_background(color(10, 15, 13));
+        let mut visible = 0;
+        // Backgrounds and glyphs are separate layers; Macroquad batches consecutive draw calls.
+        for y in miny..maxy {
+            for x in minx..maxx {
+                if let Some(t) = game.world.tile(x, y) {
+                    let (_, _, bg) = appearance(t, x, y, time);
+                    draw_rectangle(
+                        origin[0] + x as f32 * cell[0],
+                        origin[1] + y as f32 * cell[1],
+                        cell[0] + 0.5,
+                        cell[1] + 0.5,
+                        bg,
+                    );
+                    visible += 1;
+                }
+            }
+        }
+        for y in miny..maxy {
+            for x in minx..maxx {
+                if let Some(t) = game.world.tile(x, y) {
+                    let (ch, fg, _) = appearance(t, x, y, time);
+                    let mut buf = [0; 4];
+                    text(
+                        ch.encode_utf8(&mut buf),
+                        origin[0] + x as f32 * cell[0] + 1.0,
+                        origin[1] + (y + 1) as f32 * cell[1] - 3.0,
+                        (cell[1] * 0.83) as u16,
+                        fg,
+                    );
+                }
+            }
+        }
+        let p = camera.world_to_screen([game.player.x, game.player.y], screen, cell);
+        let amber = color(205, 169, 112);
+        draw_rectangle(p[0] - 4.0, p[1] - 10.0, 8.0, 17.0, color(25, 22, 20));
+        text("o", p[0] - 4.0, p[1] - 2.0, 14, amber);
+        text(
+            if game.player.facing[0] < -0.2 {
+                "/"
+            } else if game.player.facing[0] > 0.2 {
+                "\\"
+            } else {
+                "|"
+            },
+            p[0] - 3.0,
+            p[1] + 8.0,
+            14,
+            color(158, 139, 108),
+        );
+        draw_rectangle(14.0, 14.0, 185.0, 42.0, Color::from_rgba(10, 15, 13, 195));
+        text("THE CLEARING", 24.0, 31.0, 15, color(201, 185, 149));
+        text(
+            "WASD / arrows  ·  Esc pause",
+            24.0,
+            47.0,
+            12,
+            color(129, 139, 119),
+        );
+        if debug {
+            let lines = format!(
+                "FPS {}  {:.2} ms\nPlayer {:.2}, {:.2}\nCamera {:.2}, {:.2}\nVisible tiles {}",
+                get_fps(),
+                dt * 1000.0,
+                game.player.x,
+                game.player.y,
+                camera.x,
+                camera.y,
+                visible
+            );
+            draw_rectangle(14.0, 66.0, 230.0, 90.0, Color::from_rgba(0, 0, 0, 190));
+            for (i, line) in lines.lines().enumerate() {
+                text(line, 24.0, 84.0 + i as f32 * 18.0, 15, WHITE);
+            }
+        }
+        if paused {
+            draw_rectangle(
+                0.0,
+                0.0,
+                screen[0],
+                screen[1],
+                Color::from_rgba(0, 0, 0, 155),
+            );
+            text(
+                "PAUSED",
+                screen[0] / 2.0 - 40.0,
+                screen[1] / 2.0 - 16.0,
+                24,
+                amber,
+            );
+            text(
+                "Esc to resume   ·   Q to quit",
+                screen[0] / 2.0 - 105.0,
+                screen[1] / 2.0 + 16.0,
+                16,
+                WHITE,
+            );
+        }
+        next_frame().await;
+    }
+}
