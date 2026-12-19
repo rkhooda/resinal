@@ -458,24 +458,52 @@ async fn main() {
         }
         let p = camera.world_to_screen([game.player.x, game.player.y], screen, cell);
         let amber = color(205, 169, 112);
-        draw_rectangle(p[0] - 4.0, p[1] - 10.0, 8.0, 17.0, color(25, 22, 20));
-        text("o", p[0] - 4.0, p[1] - 2.0, 14, amber);
+        let moving = (game.player.x - previous[0]).hypot(game.player.y - previous[1]) > 0.001;
+        let step = if moving && (time * 5.0).sin() > 0.0 {
+            1.0
+        } else {
+            0.0
+        };
+        draw_rectangle(p[0] - 5.0, p[1] - 12.0, 10.0, 20.0, color(15, 16, 14));
+        text(
+            if game.player.facing[1] < -0.5 {
+                "^"
+            } else {
+                "o"
+            },
+            p[0] - 4.0,
+            p[1] - 3.0,
+            14,
+            amber,
+        );
         text(
             if game.player.facing[0] < -0.2 {
-                "/"
+                "<"
             } else if game.player.facing[0] > 0.2 {
-                "\\"
+                ">"
             } else {
                 "|"
             },
             p[0] - 3.0,
-            p[1] + 8.0,
+            p[1] + 5.0,
             14,
             color(158, 139, 108),
         );
         text(
+            if step > 0.0 { "/" } else { "^" },
+            p[0] - 3.0,
+            p[1] + 11.0,
+            11,
+            color(126, 120, 98),
+        );
+        let lantern_side = if game.player.facing[0] < -0.2 {
+            -9.0
+        } else {
+            6.0
+        };
+        text(
             if lantern.enabled { "*" } else { "o" },
-            p[0] + 5.0,
+            p[0] + lantern_side,
             p[1] + 7.0,
             12,
             if lantern.enabled {
