@@ -156,6 +156,8 @@ async fn main() {
     let mut muted = false;
     let (mut master, mut ambient, mut effects) = (0.5_f32, 0.5_f32, 0.5_f32);
     let mut menu_item = 0_usize;
+    let mut lighting_low = false;
+    let mut animation = true;
     let mut paused = false;
     let mut debug = false;
     let mut time = 0.0f64;
@@ -166,10 +168,10 @@ async fn main() {
         }
         if paused {
             if is_key_pressed(KeyCode::Up) {
-                menu_item = (menu_item + 3) % 4;
+                menu_item = (menu_item + 7) % 8;
             }
             if is_key_pressed(KeyCode::Down) {
-                menu_item = (menu_item + 1) % 4;
+                menu_item = (menu_item + 1) % 8;
             }
             let delta = if is_key_pressed(KeyCode::Right) {
                 0.1
@@ -183,7 +185,20 @@ async fn main() {
                     0 => master = (master + delta).clamp(0.0, 1.0),
                     1 => ambient = (ambient + delta).clamp(0.0, 1.0),
                     2 => effects = (effects + delta).clamp(0.0, 1.0),
-                    _ => muted = !muted,
+                    3 => muted = !muted,
+                    4 => lighting_low = !lighting_low,
+                    5 => {
+                        if !weather.rain {
+                            weather.rain = true;
+                            weather.reduced = true;
+                        } else if weather.reduced {
+                            weather.reduced = false;
+                        } else {
+                            weather.rain = false;
+                        }
+                    }
+                    6 => weather.fog = !weather.fog,
+                    _ => animation = !animation,
                 }
             }
         }
@@ -282,6 +297,14 @@ async fn main() {
             (player_light + cabin_light).min(1.0)
         };
         perception.update(&vision, illumination);
+        let visual_light = |x, y| {
+            let l = illumination(x, y);
+            if lighting_low {
+                (l * 8.0).round() / 8.0
+            } else {
+                l
+            }
+        };
         let screen = [screen_width(), screen_height()];
         let cell = [config::CELL_W * config::ZOOM, config::CELL_H * config::ZOOM];
         camera.update(
@@ -311,13 +334,13 @@ async fn main() {
                         t,
                         x,
                         y,
-                        if state == Discovery::Visible {
+                        if state == Discovery::Visible && animation {
                             time
                         } else {
                             0.0
                         },
                     );
-                    let bg = shade(bg, illumination(x, y), state == Discovery::Explored);
+                    let bg = shade(bg, visual_light(x, y), state == Discovery::Explored);
                     draw_rectangle(
                         origin[0] + x as f32 * cell[0],
                         origin[1] + y as f32 * cell[1],
@@ -340,13 +363,13 @@ async fn main() {
                         t,
                         x,
                         y,
-                        if state == Discovery::Visible {
+                        if state == Discovery::Visible && animation {
                             time
                         } else {
                             0.0
                         },
                     );
-                    let fg = shade(fg, illumination(x, y), state == Discovery::Explored);
+                    let fg = shade(fg, visual_light(x, y), state == Discovery::Explored);
                     let mut buf = [0; 4];
                     text(
                         ch.encode_utf8(&mut buf),
@@ -355,7 +378,7 @@ async fn main() {
                         (cell[1] * 0.83) as u16,
                         fg,
                     );
-                    if state == Discovery::Visible && t == Terrain::Water {
+                    if animation && state == Discovery::Visible && t == Terrain::Water {
                         let h = hash(x, y);
                         let near = (game.player.x - x as f32 - 0.5)
                             .hypot(game.player.y - y as f32 - 0.5)
@@ -378,7 +401,8 @@ async fn main() {
                             );
                         }
                     }
-                    if state == Discovery::Visible
+                    if animation
+                        && state == Discovery::Visible
                         && (t == Terrain::Tree
                             || (t == Terrain::Grass && hash(x, y).is_multiple_of(7)))
                     {
@@ -550,7 +574,7 @@ async fn main() {
                 Color::from_rgba(0, 0, 0, 155),
             );
             let left = screen[0] / 2.0 - 170.0;
-            let top = screen[1] / 2.0 - 110.0;
+            let top = screen[1] / 2.0 - 145.0;
             text("PAUSED", left, top, 24, amber);
             text(
                 "Up / Down select    Left / Right change",
@@ -564,6 +588,19 @@ async fn main() {
                 format!("Ambient volume {:3}%", (ambient * 100.0).round() as u32),
                 format!("Effects volume {:3}%", (effects * 100.0).round() as u32),
                 format!("Mute {}", if muted { "on" } else { "off" }),
+                format!("Lighting {}", if lighting_low { "low" } else { "high" }),
+                format!(
+                    "Rain {}",
+                    if !weather.rain {
+                        "off"
+                    } else if weather.reduced {
+                        "low"
+                    } else {
+                        "high"
+                    }
+                ),
+                format!("Fog {}", if weather.fog { "on" } else { "off" }),
+                format!("Animation {}", if animation { "on" } else { "off" }),
             ];
             for (i, label) in labels.iter().enumerate() {
                 text(
@@ -578,7 +615,7 @@ async fn main() {
             text(
                 "Esc resume  Q quit  R rain  F fog  G quality",
                 left,
-                top + 158.0,
+                top + 250.0,
                 14,
                 WHITE,
             );
