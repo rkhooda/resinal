@@ -74,7 +74,15 @@ fn appearance(t: Terrain, x: i32, y: i32, time: f64) -> (char, Color, Color) {
             color(42, 32, 26),
         ),
         Terrain::Floor => (
-            pick(b".-'", h as usize),
+            if (x, y) == (63, 36) {
+                'T'
+            } else if (x, y) == (68, 36) {
+                'H'
+            } else if (x, y) == (65, 38) {
+                '*'
+            } else {
+                pick(b".-'", h as usize)
+            },
             color(110, 90, 65),
             color(38, 32, 26),
         ),
