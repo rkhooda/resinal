@@ -3,6 +3,8 @@ use resinal::{
     camera::Camera,
     config,
     game::{Action, Game},
+    lighting::Light,
+    visibility::{Discovery, Vision},
     world::{Terrain, World},
 };
 
@@ -77,6 +79,19 @@ fn appearance(t: Terrain, x: i32, y: i32, time: f64) -> (char, Color, Color) {
         ),
     }
 }
+fn shade(c: Color, light: f32, remembered: bool) -> Color {
+    if remembered {
+        let grey = (c.r + c.g + c.b) / 3.0;
+        return Color::new(grey * 0.16, grey * 0.18, grey * 0.17, 1.0);
+    }
+    let base = 0.055 + light * 0.90;
+    Color::new(
+        (c.r * base + light * 0.09).min(1.0),
+        (c.g * base + light * 0.045).min(1.0),
+        (c.b * base).min(1.0),
+        1.0,
+    )
+}
 fn text(s: &str, x: f32, y: f32, size: u16, c: Color) {
     draw_text_ex(
         s,
@@ -95,6 +110,23 @@ async fn main() {
         World::load(include_str!("../assets/map.json")).expect("embedded map must be valid");
     let mut game = Game::new(world);
     let mut camera = Camera::new(game.player.x, game.player.y);
+    let mut vision = Vision::new(&game.world);
+    let mut cabin_vision = Vision::new(&game.world);
+    cabin_vision.update(&game.world, [65, 38], 9);
+    let mut lantern = Light {
+        id: 1,
+        position: [game.player.x, game.player.y],
+        radius: 10.0,
+        intensity: 1.0,
+        enabled: true,
+    };
+    let cabin = Light {
+        id: 2,
+        position: [65.5, 38.5],
+        radius: 9.0,
+        intensity: 0.85,
+        enabled: true,
+    };
     let mut paused = false;
     let mut debug = false;
     let mut time = 0.0f64;
@@ -102,6 +134,9 @@ async fn main() {
         let dt = get_frame_time().clamp(0.0, 0.1);
         if is_key_pressed(KeyCode::Escape) {
             paused = !paused;
+        }
+        if is_key_pressed(KeyCode::L) {
+            lantern.enabled = !lantern.enabled;
         }
         if is_key_pressed(KeyCode::F3) {
             debug = !debug;
@@ -123,6 +158,24 @@ async fn main() {
             );
             time += dt as f64;
         }
+        lantern.position = [game.player.x, game.player.y];
+        lantern.intensity =
+            0.92 + 0.035 * (time as f32 * 1.7).sin() + 0.025 * (time as f32 * 2.73).sin();
+        vision.update(
+            &game.world,
+            [game.player.x.floor() as i32, game.player.y.floor() as i32],
+            13,
+        );
+        let illumination = |x: i32, y: i32| {
+            let point = [x as f32 + 0.5, y as f32 + 0.5];
+            let player_light = lantern.strength(point);
+            let cabin_light = if cabin_vision.state(x, y) == Discovery::Visible {
+                cabin.strength(point)
+            } else {
+                0.0
+            };
+            (player_light + cabin_light).min(1.0)
+        };
         let screen = [screen_width(), screen_height()];
         let cell = [config::CELL_W * config::ZOOM, config::CELL_H * config::ZOOM];
         camera.update(
@@ -138,13 +191,27 @@ async fn main() {
         let miny = (top[1].floor() as i32).max(0);
         let maxx = (bottom[0].ceil() as i32).min(game.world.width as i32);
         let maxy = (bottom[1].ceil() as i32).min(game.world.height as i32);
-        clear_background(color(10, 15, 13));
+        clear_background(color(2, 4, 3));
         let mut visible = 0;
         // Backgrounds and glyphs are separate layers; Macroquad batches consecutive draw calls.
         for y in miny..maxy {
             for x in minx..maxx {
                 if let Some(t) = game.world.tile(x, y) {
-                    let (_, _, bg) = appearance(t, x, y, time);
+                    let state = vision.state(x, y);
+                    if state == Discovery::Unexplored {
+                        continue;
+                    }
+                    let (_, _, bg) = appearance(
+                        t,
+                        x,
+                        y,
+                        if state == Discovery::Visible {
+                            time
+                        } else {
+                            0.0
+                        },
+                    );
+                    let bg = shade(bg, illumination(x, y), state == Discovery::Explored);
                     draw_rectangle(
                         origin[0] + x as f32 * cell[0],
                         origin[1] + y as f32 * cell[1],
@@ -159,7 +226,21 @@ async fn main() {
         for y in miny..maxy {
             for x in minx..maxx {
                 if let Some(t) = game.world.tile(x, y) {
-                    let (ch, fg, _) = appearance(t, x, y, time);
+                    let state = vision.state(x, y);
+                    if state == Discovery::Unexplored {
+                        continue;
+                    }
+                    let (ch, fg, _) = appearance(
+                        t,
+                        x,
+                        y,
+                        if state == Discovery::Visible {
+                            time
+                        } else {
+                            0.0
+                        },
+                    );
+                    let fg = shade(fg, illumination(x, y), state == Discovery::Explored);
                     let mut buf = [0; 4];
                     text(
                         ch.encode_utf8(&mut buf),
@@ -188,10 +269,25 @@ async fn main() {
             14,
             color(158, 139, 108),
         );
-        draw_rectangle(14.0, 14.0, 185.0, 42.0, Color::from_rgba(10, 15, 13, 195));
+        text(
+            if lantern.enabled { "*" } else { "o" },
+            p[0] + 5.0,
+            p[1] + 7.0,
+            12,
+            if lantern.enabled {
+                color(238, 175, 76)
+            } else {
+                color(80, 75, 64)
+            },
+        );
+        draw_rectangle(14.0, 14.0, 245.0, 42.0, Color::from_rgba(10, 15, 13, 195));
         text("THE CLEARING", 24.0, 31.0, 15, color(201, 185, 149));
         text(
-            "WASD / arrows  ·  Esc pause",
+            if lantern.enabled {
+                "L lantern on  ·  Esc pause"
+            } else {
+                "L lantern off  ·  Esc pause"
+            },
             24.0,
             47.0,
             12,
@@ -199,14 +295,14 @@ async fn main() {
         );
         if debug {
             let lines = format!(
-                "FPS {}  {:.2} ms\nPlayer {:.2}, {:.2}\nCamera {:.2}, {:.2}\nVisible tiles {}",
+                "FPS {}  {:.2} ms\nPlayer {:.2}, {:.2}\nCamera {:.2}, {:.2}\nVisible tiles {}  FOV updates {}  Lights {}",
                 get_fps(),
                 dt * 1000.0,
                 game.player.x,
                 game.player.y,
                 camera.x,
                 camera.y,
-                visible
+                visible, vision.calculations, if lantern.enabled { 2 } else { 1 }
             );
             draw_rectangle(14.0, 66.0, 230.0, 90.0, Color::from_rgba(0, 0, 0, 190));
             for (i, line) in lines.lines().enumerate() {
