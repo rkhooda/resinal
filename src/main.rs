@@ -438,6 +438,55 @@ async fn main() {
                         (cell[1] * 0.83) as u16,
                         fg,
                     );
+                    // Secondary glyphs live inside the logical cell, preserving the visibility mask.
+                    let detail = match t {
+                        Terrain::Grass => {
+                            if hash(x, y).is_multiple_of(3) {
+                                "\\"
+                            } else {
+                                "."
+                            }
+                        }
+                        Terrain::Path => {
+                            if hash(x, y).is_multiple_of(4) {
+                                ","
+                            } else {
+                                "."
+                            }
+                        }
+                        Terrain::Water => "~",
+                        Terrain::Tree => "Y",
+                        Terrain::Rock => ".",
+                        Terrain::Fence => "-",
+                        Terrain::Wall => {
+                            if hash(x, y).is_multiple_of(3) {
+                                "."
+                            } else {
+                                "-"
+                            }
+                        }
+                        Terrain::Floor => "-",
+                    };
+                    text(
+                        detail,
+                        origin[0] + (x as f32 + 0.53) * cell[0],
+                        origin[1] + (y as f32 + 0.72) * cell[1],
+                        (cell[1] * 0.48) as u16,
+                        fg,
+                    );
+                    if t == Terrain::Tree {
+                        text(
+                            "|",
+                            origin[0] + (x as f32 + 0.42) * cell[0],
+                            origin[1] + (y as f32 + 0.98) * cell[1],
+                            (cell[1] * 0.45) as u16,
+                            shade(
+                                color(123, 96, 67),
+                                visual_light(x, y),
+                                state == Discovery::Explored,
+                            ),
+                        );
+                    }
                     if animation && state == Discovery::Visible && t == Terrain::Water {
                         let h = hash(x, y);
                         let near = (game.player.x - x as f32 - 0.5)
