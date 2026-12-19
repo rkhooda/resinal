@@ -161,6 +161,10 @@ async fn main() {
     let mut animation = true;
     let mut paused = false;
     let mut debug = false;
+    let mut debug_full = false;
+    let mut debug_collision = false;
+    let mut debug_fov = false;
+    let mut debug_light = false;
     let mut time = 0.0f64;
     loop {
         let dt = get_frame_time().clamp(0.0, 0.1);
@@ -226,6 +230,20 @@ async fn main() {
         }
         if is_key_pressed(KeyCode::F3) {
             debug = !debug;
+        }
+        if debug {
+            if is_key_pressed(KeyCode::Key1) {
+                debug_full = !debug_full;
+            }
+            if is_key_pressed(KeyCode::Key2) {
+                debug_collision = !debug_collision;
+            }
+            if is_key_pressed(KeyCode::Key3) {
+                debug_fov = !debug_fov;
+            }
+            if is_key_pressed(KeyCode::Key4) {
+                debug_light = !debug_light;
+            }
         }
         if paused && is_key_pressed(KeyCode::Q) {
             break;
@@ -305,6 +323,9 @@ async fn main() {
         };
         perception.update(&vision, illumination);
         let visual_light = |x, y| {
+            if debug && debug_full {
+                return 1.0;
+            }
             let l = illumination(x, y);
             if lighting_low {
                 (l * 8.0).round() / 8.0
@@ -333,7 +354,11 @@ async fn main() {
         for y in miny..maxy {
             for x in minx..maxx {
                 if let Some(t) = game.world.tile(x, y) {
-                    let state = perception.state(x, y);
+                    let state = if debug && debug_full {
+                        Discovery::Visible
+                    } else {
+                        perception.state(x, y)
+                    };
                     if state == Discovery::Unexplored {
                         continue;
                     }
@@ -362,7 +387,11 @@ async fn main() {
         for y in miny..maxy {
             for x in minx..maxx {
                 if let Some(t) = game.world.tile(x, y) {
-                    let state = perception.state(x, y);
+                    let state = if debug && debug_full {
+                        Discovery::Visible
+                    } else {
+                        perception.state(x, y)
+                    };
                     if state == Discovery::Unexplored {
                         continue;
                     }
@@ -433,6 +462,45 @@ async fn main() {
                             10,
                             shade(color(70, 95, 60), illumination(x, y), false),
                         );
+                    }
+                }
+            }
+        }
+        if debug && (debug_collision || debug_fov || debug_light) {
+            for y in miny..maxy {
+                for x in minx..maxx {
+                    let p = [
+                        origin[0] + x as f32 * cell[0],
+                        origin[1] + y as f32 * cell[1],
+                    ];
+                    if debug_collision && game.world.tile(x, y).is_some_and(|t| !t.walkable()) {
+                        draw_rectangle_lines(
+                            p[0],
+                            p[1],
+                            cell[0],
+                            cell[1],
+                            1.0,
+                            Color::new(0.85, 0.25, 0.18, 0.65),
+                        );
+                    }
+                    if debug_fov
+                        && vision.state(x, y) == Discovery::Visible
+                        && [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                            .iter()
+                            .any(|(dx, dy)| vision.state(x + dx, y + dy) != Discovery::Visible)
+                    {
+                        draw_rectangle_lines(
+                            p[0],
+                            p[1],
+                            cell[0],
+                            cell[1],
+                            1.0,
+                            Color::new(0.25, 0.8, 0.8, 0.8),
+                        );
+                    }
+                    if debug_light && (debug_full || perception.state(x, y) == Discovery::Visible) {
+                        let value = format!("{:02}", (illumination(x, y) * 99.0) as u8);
+                        text(&value, p[0] + 1.0, p[1] + cell[1] * 0.7, 10, WHITE);
                     }
                 }
             }
@@ -573,7 +641,14 @@ async fn main() {
                 camera.y,
                 visible, vision.calculations, if lantern.enabled { 2 } else { 1 }, rain_count
             );
-            draw_rectangle(14.0, 66.0, 230.0, 90.0, Color::from_rgba(0, 0, 0, 190));
+            draw_rectangle(14.0, 66.0, 480.0, 120.0, Color::from_rgba(0, 0, 0, 190));
+            text(
+                "1 full light  2 collision  3 FOV  4 light values  [ ] zoom",
+                24.0,
+                168.0,
+                13,
+                WHITE,
+            );
             for (i, line) in lines.lines().enumerate() {
                 text(line, 24.0, 84.0 + i as f32 * 18.0, 15, WHITE);
             }
