@@ -134,7 +134,7 @@ async fn main() {
     let mut lantern = Light {
         id: 1,
         position: [game.player.x, game.player.y],
-        radius: 10.0,
+        radius: 17.0,
         intensity: 1.0,
         enabled: true,
     };
@@ -309,7 +309,7 @@ async fn main() {
         vision.update(
             &game.world,
             [game.player.x.floor() as i32, game.player.y.floor() as i32],
-            13,
+            20,
         );
         let illumination = |x: i32, y: i32| {
             let point = [x as f32 + 0.5, y as f32 + 0.5];
@@ -372,14 +372,38 @@ async fn main() {
                             0.0
                         },
                     );
-                    let bg = shade(bg, visual_light(x, y), state == Discovery::Explored);
-                    draw_rectangle(
-                        origin[0] + x as f32 * cell[0],
-                        origin[1] + y as f32 * cell[1],
-                        cell[0] + 0.5,
-                        cell[1] + 0.5,
-                        bg,
-                    );
+                    let divisions = if state == Discovery::Visible && !lighting_low {
+                        2
+                    } else {
+                        1
+                    };
+                    for sy in 0..divisions {
+                        for sx in 0..divisions {
+                            let light = if divisions == 2 && !(debug && debug_full) {
+                                let point = [
+                                    x as f32 + (sx as f32 + 0.5) / 2.0,
+                                    y as f32 + (sy as f32 + 0.5) / 2.0,
+                                ];
+                                let cabin_light = if cabin_vision.state(x, y) == Discovery::Visible
+                                {
+                                    cabin.strength(point)
+                                } else {
+                                    0.0
+                                };
+                                (lantern.strength(point) + cabin_light).min(1.0)
+                            } else {
+                                visual_light(x, y)
+                            };
+                            let tint = shade(bg, light, state == Discovery::Explored);
+                            draw_rectangle(
+                                origin[0] + (x as f32 + sx as f32 / divisions as f32) * cell[0],
+                                origin[1] + (y as f32 + sy as f32 / divisions as f32) * cell[1],
+                                cell[0] / divisions as f32 + 0.5,
+                                cell[1] / divisions as f32 + 0.5,
+                                tint,
+                            );
+                        }
+                    }
                     visible += 1;
                 }
             }
