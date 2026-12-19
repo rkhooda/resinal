@@ -1,0 +1,146 @@
+//! Cached per-observer visibility and exploration, independent of the renderer.
+use crate::world::World;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Discovery {
+    Unexplored,
+    Explored,
+    Visible,
+}
+pub struct Vision {
+    width: usize,
+    height: usize,
+    visible: Vec<bool>,
+    explored: Vec<bool>,
+    last: Option<(i32, i32, i32)>,
+    pub calculations: u64,
+}
+impl Vision {
+    pub fn new(world: &World) -> Self {
+        let n = world.width * world.height;
+        Self {
+            width: world.width,
+            height: world.height,
+            visible: vec![false; n],
+            explored: vec![false; n],
+            last: None,
+            calculations: 0,
+        }
+    }
+    pub fn update(&mut self, world: &World, origin: [i32; 2], radius: i32) {
+        let key = (origin[0], origin[1], radius);
+        if self.last == Some(key) {
+            return;
+        }
+        self.last = Some(key);
+        self.calculations += 1;
+        self.visible.fill(false);
+        for y in (origin[1] - radius).max(0)..=(origin[1] + radius).min(self.height as i32 - 1) {
+            for x in (origin[0] - radius).max(0)..=(origin[0] + radius).min(self.width as i32 - 1) {
+                if (x - origin[0]).pow(2) + (y - origin[1]).pow(2) <= radius * radius
+                    && line_visible(world, origin, [x, y])
+                {
+                    let i = y as usize * self.width + x as usize;
+                    self.visible[i] = true;
+                    self.explored[i] = true;
+                }
+            }
+        }
+    }
+    pub fn state(&self, x: i32, y: i32) -> Discovery {
+        if x < 0 || y < 0 || x as usize >= self.width || y as usize >= self.height {
+            return Discovery::Unexplored;
+        }
+        let i = y as usize * self.width + x as usize;
+        if self.visible[i] {
+            Discovery::Visible
+        } else if self.explored[i] {
+            Discovery::Explored
+        } else {
+            Discovery::Unexplored
+        }
+    }
+}
+/// Integer supercover line of sight. Diagonal passage between two opaque cells is blocked.
+pub fn line_visible(world: &World, from: [i32; 2], to: [i32; 2]) -> bool {
+    let (mut x, mut y) = (from[0], from[1]);
+    let dx = (to[0] - x).abs();
+    let dy = (to[1] - y).abs();
+    let sx = (to[0] - x).signum();
+    let sy = (to[1] - y).signum();
+    let (mut ix, mut iy) = (0, 0);
+    let blocked = |x, y| world.tile(x, y).is_none_or(|t| t.blocks_vision());
+    while ix < dx || iy < dy {
+        let a = (1 + 2 * ix) * dy;
+        let b = (1 + 2 * iy) * dx;
+        if a == b {
+            if blocked(x + sx, y) && blocked(x, y + sy) {
+                return false;
+            }
+            x += sx;
+            y += sy;
+            ix += 1;
+            iy += 1;
+        } else if a < b {
+            x += sx;
+            ix += 1;
+        } else {
+            y += sy;
+            iy += 1;
+        }
+        if [x, y] == to {
+            return true;
+        }
+        if blocked(x, y) {
+            return false;
+        }
+    }
+    true
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn world() -> World {
+        World::load(r########"{"width":7,"height":7,"spawn":[1.5,1.5],"rows":["#######","#.....#","#..#..#","#..#..#","#..#..#","#.....#","#######"]}"########).unwrap()
+    }
+    #[test]
+    fn walls_block_and_are_visible() {
+        let w = world();
+        assert!(line_visible(&w, [1, 3], [3, 3]));
+        assert!(!line_visible(&w, [1, 3], [4, 3]));
+        assert!(line_visible(&w, [1, 1], [4, 1]));
+    }
+    #[test]
+    fn corners_and_symmetry() {
+        let w = world();
+        for y in 1..6 {
+            for x in 1..6 {
+                for yy in 1..6 {
+                    for xx in 1..6 {
+                        if !w.tile(x, y).unwrap().blocks_vision()
+                            && !w.tile(xx, yy).unwrap().blocks_vision()
+                        {
+                            assert_eq!(
+                                line_visible(&w, [x, y], [xx, yy]),
+                                line_visible(&w, [xx, yy], [x, y])
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        assert!(!line_visible(&w, [2, 2], [4, 4]));
+    }
+    #[test]
+    fn exploration_and_cache_are_per_observer() {
+        let w = world();
+        let mut a = Vision::new(&w);
+        let b = Vision::new(&w);
+        a.update(&w, [1, 1], 2);
+        assert_eq!(a.state(1, 1), Discovery::Visible);
+        assert_eq!(b.state(1, 1), Discovery::Unexplored);
+        a.update(&w, [1, 1], 2);
+        assert_eq!(a.calculations, 1);
+        a.update(&w, [5, 5], 2);
+        assert_eq!(a.state(1, 1), Discovery::Explored);
+    }
+}
