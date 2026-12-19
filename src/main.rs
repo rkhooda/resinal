@@ -47,15 +47,12 @@ fn appearance(t: Terrain, x: i32, y: i32, time: f64) -> (char, Color, Color) {
             color(48 + (h % 7) as u8, 40, 31),
         ),
         Terrain::Water => (
-            pick(
-                b"~=.-",
-                h as usize + (time / 1.3 + (h % 5) as f64).floor() as usize,
-            ),
+            pick(b"~--.", h as usize),
             color(87, 111 + (h % 15) as u8, 116),
             color(25, 42, 48),
         ),
         Terrain::Tree => (
-            pick(b"%#*+@", h as usize),
+            pick(b"&%Y*", h as usize),
             color(54 + (h % 18) as u8, 77 + (h % 24) as u8, 51),
             color(14, 25, 18),
         ),
@@ -70,19 +67,29 @@ fn appearance(t: Terrain, x: i32, y: i32, time: f64) -> (char, Color, Color) {
             color(38, 34, 27),
         ),
         Terrain::Wall => (
-            pick(b"#%|", h as usize),
+            if y == 34 && (x == 62 || x == 69) {
+                '='
+            } else {
+                pick(b"#%|", h as usize)
+            },
             color(126, 102, 73),
             color(42, 32, 26),
         ),
         Terrain::Floor => (
-            if (x, y) == (63, 36) {
-                'T'
-            } else if (x, y) == (68, 36) {
-                'H'
-            } else if (x, y) == (65, 38) {
-                '*'
-            } else {
-                pick(b".-'", h as usize)
+            match (x, y) {
+                (62, 35) | (63, 35) => '=', // bed
+                (67, 37) => 'T',            // table
+                (68, 38) => 'h',            // chair
+                (69, 35) | (70, 35) => 'E', // shelves
+                (65, 38) => '*',            // lamp
+                (62, 40) => 'o',            // keepsake
+                _ => {
+                    if y % 2 == 0 {
+                        '-'
+                    } else {
+                        '.'
+                    }
+                }
             },
             color(110, 90, 65),
             color(38, 32, 26),
@@ -348,6 +355,53 @@ async fn main() {
                         (cell[1] * 0.83) as u16,
                         fg,
                     );
+                    if state == Discovery::Visible && t == Terrain::Water {
+                        let h = hash(x, y);
+                        let near = (game.player.x - x as f32 - 0.5)
+                            .hypot(game.player.y - y as f32 - 0.5)
+                            < 2.5;
+                        let moving = (game.player.x - previous[0])
+                            .hypot(game.player.y - previous[1])
+                            > 0.001;
+                        let ripple = (weather.rain
+                            && ((time * 1.1 + (h % 17) as f64).floor() as u32 + h)
+                                .is_multiple_of(13))
+                            || (near && moving);
+                        if ripple {
+                            text(
+                                "~",
+                                origin[0] + x as f32 * cell[0] + 4.0,
+                                origin[1] + (y + 1) as f32 * cell[1] - 1.0,
+                                10,
+                                shade(color(110, 137, 140), illumination(x, y), false),
+                            );
+                        }
+                    }
+                    if state == Discovery::Visible
+                        && (t == Terrain::Tree
+                            || (t == Terrain::Grass && hash(x, y).is_multiple_of(7)))
+                    {
+                        let sway = (time as f32 * 0.7 + (hash(x, y) % 9) as f32).sin();
+                        let near = (game.player.x - x as f32 - 0.5)
+                            .hypot(game.player.y - y as f32 - 0.5)
+                            < 1.7;
+                        let offset = if near
+                            && (game.player.x - previous[0]).abs()
+                                + (game.player.y - previous[1]).abs()
+                                > 0.001
+                        {
+                            1.5
+                        } else {
+                            sway
+                        };
+                        text(
+                            if t == Terrain::Tree { "^" } else { "'" },
+                            origin[0] + x as f32 * cell[0] + 5.0 + offset,
+                            origin[1] + (y + 1) as f32 * cell[1] - 6.0,
+                            10,
+                            shade(color(70, 95, 60), illumination(x, y), false),
+                        );
+                    }
                 }
             }
         }
