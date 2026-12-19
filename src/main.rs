@@ -5,6 +5,7 @@ use resinal::{
     game::{Action, Game},
     lighting::Light,
     visibility::{Discovery, Vision},
+    weather::Weather,
     world::{Terrain, World},
 };
 
@@ -127,6 +128,7 @@ async fn main() {
         intensity: 0.85,
         enabled: true,
     };
+    let mut weather = Weather::default();
     let mut paused = false;
     let mut debug = false;
     let mut time = 0.0f64;
@@ -134,6 +136,15 @@ async fn main() {
         let dt = get_frame_time().clamp(0.0, 0.1);
         if is_key_pressed(KeyCode::Escape) {
             paused = !paused;
+        }
+        if is_key_pressed(KeyCode::R) {
+            weather.rain = !weather.rain;
+        }
+        if is_key_pressed(KeyCode::F) {
+            weather.fog = !weather.fog;
+        }
+        if is_key_pressed(KeyCode::G) {
+            weather.reduced = !weather.reduced;
         }
         if is_key_pressed(KeyCode::L) {
             lantern.enabled = !lantern.enabled;
@@ -252,6 +263,56 @@ async fn main() {
                 }
             }
         }
+        // Fixed-count particles are projected into world cells so unexplored areas stay hidden.
+        let rain_count = weather.rain_count(time);
+        for i in 0..rain_count {
+            let h = hash(i as i32, 47);
+            let sx = ((h % 10000) as f32 / 10000.0 * screen[0] + time as f32 * 12.0)
+                .rem_euclid(screen[0].max(1.0));
+            let sy = (((h / 10000) % 10000) as f32 / 10000.0 * screen[1]
+                + time as f32 * (80.0 + (h % 35) as f32))
+                .rem_euclid(screen[1].max(1.0));
+            let wp = camera.screen_to_world([sx, sy], screen, cell);
+            let (x, y) = (wp[0].floor() as i32, wp[1].floor() as i32);
+            if vision.state(x, y) == Discovery::Visible
+                && illumination(x, y) > 0.08
+                && game.world.tile(x, y) != Some(Terrain::Floor)
+            {
+                draw_line(
+                    sx,
+                    sy,
+                    sx - 1.5,
+                    sy + 6.0,
+                    1.0,
+                    Color::new(0.48, 0.55, 0.56, 0.16),
+                );
+            }
+        }
+        if weather.fog {
+            for y in miny..maxy {
+                for x in minx..maxx {
+                    if vision.state(x, y) != Discovery::Visible {
+                        continue;
+                    }
+                    let terrain = game.world.tile(x, y);
+                    if !matches!(terrain, Some(Terrain::Water | Terrain::Tree)) {
+                        continue;
+                    }
+                    let light = illumination(x, y);
+                    let mist = (0.5
+                        + 0.5 * (time as f32 * 0.18 + x as f32 * 0.23 + y as f32 * 0.11).sin())
+                        * light
+                        * 0.045;
+                    draw_rectangle(
+                        origin[0] + x as f32 * cell[0],
+                        origin[1] + y as f32 * cell[1],
+                        cell[0],
+                        cell[1],
+                        Color::new(0.55, 0.62, 0.58, mist),
+                    );
+                }
+            }
+        }
         let p = camera.world_to_screen([game.player.x, game.player.y], screen, cell);
         let amber = color(205, 169, 112);
         draw_rectangle(p[0] - 4.0, p[1] - 10.0, 8.0, 17.0, color(25, 22, 20));
@@ -295,14 +356,14 @@ async fn main() {
         );
         if debug {
             let lines = format!(
-                "FPS {}  {:.2} ms\nPlayer {:.2}, {:.2}\nCamera {:.2}, {:.2}\nVisible tiles {}  FOV updates {}  Lights {}",
+                "FPS {}  {:.2} ms\nPlayer {:.2}, {:.2}\nCamera {:.2}, {:.2}\nVisible tiles {}  FOV updates {}  Lights {}  Rain {}",
                 get_fps(),
                 dt * 1000.0,
                 game.player.x,
                 game.player.y,
                 camera.x,
                 camera.y,
-                visible, vision.calculations, if lantern.enabled { 2 } else { 1 }
+                visible, vision.calculations, if lantern.enabled { 2 } else { 1 }, rain_count
             );
             draw_rectangle(14.0, 66.0, 230.0, 90.0, Color::from_rgba(0, 0, 0, 190));
             for (i, line) in lines.lines().enumerate() {
@@ -325,8 +386,8 @@ async fn main() {
                 amber,
             );
             text(
-                "Esc to resume   ·   Q to quit",
-                screen[0] / 2.0 - 105.0,
+                "Esc resume  Q quit  R rain  F fog  G quality",
+                screen[0] / 2.0 - 165.0,
                 screen[1] / 2.0 + 16.0,
                 16,
                 WHITE,

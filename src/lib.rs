@@ -5,3 +5,4 @@ pub mod world;
 
 pub mod lighting;
 pub mod visibility;
+pub mod weather;
