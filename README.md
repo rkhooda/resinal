@@ -1,6 +1,6 @@
 # Resinal
 
-Resinal is an atmospheric ASCII exploration game set in a rural village after its lights and inhabitants disappear. Phase 2 is in progress: lantern lighting, visibility, exploration, rain, mist and procedural audio are present, but visual and audio playtesting remain outstanding.
+Resinal is an atmospheric ASCII exploration game set in a rural village after its lights and inhabitants disappear. Phase 2.3 is in progress: lantern lighting, visibility, exploration, rain, mist and procedural audio are present, but visual and audio playtesting remain outstanding.
 
 ## Run
 
