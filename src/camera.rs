@@ -16,8 +16,14 @@ impl Camera {
     }
     pub fn update(&mut self, target: [f32; 2], view: [f32; 2], world: [f32; 2], dt: f32) {
         let alpha = 1.0 - (-crate::config::CAMERA_RESPONSE * dt.max(0.0)).exp();
-        self.x = Self::bound(self.x + (target[0] - self.x) * alpha, view[0], world[0]);
-        self.y = Self::bound(self.y + (target[1] - self.y) * alpha, view[1], world[1]);
+        // Leave a small region around the centre stationary until the player exits it.
+        let deadzone = [view[0] * 0.12, view[1] * 0.12];
+        let follow = |camera: f32, player: f32, margin: f32| {
+            let delta = player - camera;
+            camera + (delta - delta.clamp(-margin, margin)) * alpha
+        };
+        self.x = Self::bound(follow(self.x, target[0], deadzone[0]), view[0], world[0]);
+        self.y = Self::bound(follow(self.y, target[1], deadzone[1]), view[1], world[1]);
     }
     pub fn origin(&self, screen: [f32; 2], cell: [f32; 2]) -> [f32; 2] {
         [
@@ -43,6 +49,14 @@ mod tests {
         c.update([0.0, 0.0], [20.0, 20.0], [100.0, 10.0], 1.0);
         assert_eq!(c.x, 10.0);
         assert_eq!(c.y, 5.0);
+    }
+    #[test]
+    fn deadzone_holds_then_tracks() {
+        let mut c = Camera::new(50.0, 50.0);
+        c.update([51.0, 50.0], [20.0, 20.0], [100.0, 100.0], 0.1);
+        assert_eq!(c.x, 50.0);
+        c.update([55.0, 50.0], [20.0, 20.0], [100.0, 100.0], 0.1);
+        assert!(c.x > 50.0 && c.x < 52.6);
     }
     #[test]
     fn transform_round_trip() {
