@@ -5,7 +5,7 @@ use resinal::{
     config,
     game::{Action, Game},
     lighting::Light,
-    visibility::{Discovery, Perception, Vision},
+    visibility::{Discovery, LitRoom, Perception, Vision},
     weather::Weather,
     world::{Terrain, World},
 };
@@ -129,6 +129,7 @@ async fn main() {
     let mut camera = Camera::new(game.player.x, game.player.y);
     let mut vision = Vision::new(&game.world);
     let mut perception = Perception::new(&game.world);
+    let cabin_room = LitRoom::new(&game.world, [65, 38]);
     let mut cabin_vision = Vision::new(&game.world);
     cabin_vision.update(&game.world, [65, 38], 9);
     let mut lantern = Light {
@@ -326,6 +327,12 @@ async fn main() {
             (player_light + cabin_light).min(1.0)
         };
         perception.update(&vision, illumination);
+        perception.reveal_lit_room(
+            &cabin_room,
+            [game.player.x.floor() as i32, game.player.y.floor() as i32],
+            &cabin_vision,
+            |x, y| cabin.strength([x as f32 + 0.5, y as f32 + 0.5]),
+        );
         let visual_light = |x, y| {
             if debug && debug_full {
                 return 1.0;

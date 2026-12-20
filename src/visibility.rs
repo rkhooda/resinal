@@ -1,5 +1,5 @@
 //! Cached per-observer visibility and exploration, independent of the renderer.
-use crate::world::World;
+use crate::world::{Terrain, World};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Discovery {
     Unexplored,
@@ -60,6 +60,45 @@ impl Vision {
         }
     }
 }
+/// Connected floor area for an explicitly placed room light. The map is immutable.
+pub struct LitRoom {
+    width: usize,
+    cells: Vec<bool>,
+    floor: Vec<[i32; 2]>,
+}
+impl LitRoom {
+    pub fn new(world: &World, source: [i32; 2]) -> Self {
+        let mut room = Self {
+            width: world.width,
+            cells: vec![false; world.width * world.height],
+            floor: Vec::new(),
+        };
+        let mut pending = vec![source];
+        while let Some([x, y]) = pending.pop() {
+            if world.tile(x, y) != Some(Terrain::Floor) {
+                continue;
+            }
+            let i = y as usize * room.width + x as usize;
+            if room.cells[i] {
+                continue;
+            }
+            room.cells[i] = true;
+            room.floor.push([x, y]);
+            pending.extend([[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]);
+        }
+        room
+    }
+    pub fn contains(&self, x: i32, y: i32) -> bool {
+        x >= 0
+            && y >= 0
+            && (x as usize) < self.width
+            && self
+                .cells
+                .get(y as usize * self.width + x as usize)
+                .copied()
+                .unwrap_or(false)
+    }
+}
 /// An observer's perception combines geometric sight with independently computed light.
 /// Exploration is retained when a cell becomes dark or leaves line of sight.
 pub struct Perception {
@@ -89,6 +128,25 @@ impl Perception {
                         self.explored[i] = true;
                     }
                 }
+            }
+        }
+    }
+    /// Static illumination can reveal floor in the occupied room without changing outdoor sight.
+    pub fn reveal_lit_room(
+        &mut self,
+        room: &LitRoom,
+        observer: [i32; 2],
+        source_sight: &Vision,
+        light: impl Fn(i32, i32) -> f32,
+    ) {
+        if !room.contains(observer[0], observer[1]) {
+            return;
+        }
+        for &[x, y] in &room.floor {
+            if source_sight.state(x, y) == Discovery::Visible && light(x, y) >= 0.025 {
+                let i = y as usize * self.width + x as usize;
+                self.visible[i] = true;
+                self.explored[i] = true;
             }
         }
     }
@@ -188,6 +246,26 @@ mod tests {
         assert_eq!(a.calculations, 1);
         a.update(&w, [5, 5], 2);
         assert_eq!(a.state(1, 1), Discovery::Explored);
+    }
+    #[test]
+    fn lit_room_stays_visible_and_does_not_reveal_other_rooms() {
+        let w = World::load(r##########"{"width":9,"height":5,"spawn":[1.5,1.5],"rows":["#########","#...#...#","#...#...#","#...#...#","#########"]}"##########).unwrap();
+        let room = LitRoom::new(&w, [1, 1]);
+        let mut source = Vision::new(&w);
+        source.update(&w, [1, 1], 10);
+        let mut geometry = Vision::new(&w);
+        let mut p = Perception::new(&w);
+        for observer in [[1, 1], [3, 3], [1, 3]] {
+            geometry.update(&w, observer, 1);
+            p.update(&geometry, |_, _| 1.0);
+            p.reveal_lit_room(&room, observer, &source, |_, _| 1.0);
+            assert_eq!(p.state(3, 1), Discovery::Visible);
+            assert_eq!(p.state(5, 1), Discovery::Unexplored);
+        }
+        geometry.update(&w, [5, 1], 1);
+        p.update(&geometry, |_, _| 1.0);
+        p.reveal_lit_room(&room, [5, 1], &source, |_, _| 1.0);
+        assert_eq!(p.state(3, 1), Discovery::Explored);
     }
     #[test]
     fn perception_requires_light_and_preserves_memory() {
