@@ -8,3 +8,5 @@ pub mod audio;
 pub mod lighting;
 pub mod visibility;
 pub mod weather;
+
+pub mod environment;

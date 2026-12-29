@@ -47,6 +47,8 @@ struct MapFile {
     height: usize,
     spawn: [f32; 2],
     rows: Vec<String>,
+    #[serde(default)]
+    assets: Vec<crate::environment::Placement>,
 }
 #[derive(Debug)]
 pub struct World {
@@ -54,6 +56,8 @@ pub struct World {
     pub height: usize,
     pub spawn: [f32; 2],
     tiles: Vec<Terrain>,
+    pub assets: Vec<crate::environment::Placement>,
+    blocked: Vec<bool>,
 }
 impl World {
     pub fn load(data: &str) -> Result<Self, String> {
@@ -75,11 +79,30 @@ impl World {
                 tiles.push(Terrain::from_char(c).ok_or_else(|| format!("unknown tile: {c}"))?);
             }
         }
+        let mut blocked = vec![false; map.width * map.height];
+        for asset in &map.assets {
+            let def = asset.id.definition();
+            if asset.at[0] < 0
+                || asset.at[1] < 0
+                || asset.at[0] + def.size[0] > map.width as i32
+                || asset.at[1] + def.size[1] > map.height as i32
+            {
+                return Err("asset outside map bounds".into());
+            }
+            let [ox, oy, w, h] = def.footprint;
+            for y in asset.at[1] + oy..asset.at[1] + oy + h {
+                for x in asset.at[0] + ox..asset.at[0] + ox + w {
+                    blocked[y as usize * map.width + x as usize] = true;
+                }
+            }
+        }
         let world = Self {
             width: map.width,
             height: map.height,
             spawn: map.spawn,
             tiles,
+            assets: map.assets,
+            blocked,
         };
         if !world.spawn[0].is_finite()
             || !world.spawn[1].is_finite()
@@ -96,13 +119,16 @@ impl World {
             Some(self.tiles[y as usize * self.width + x as usize])
         }
     }
+    pub fn walkable(&self, x: i32, y: i32) -> bool {
+        self.tile(x, y).is_some_and(Terrain::walkable)
+            && !self.blocked[y as usize * self.width + x as usize]
+    }
     pub fn clear(&self, x: f32, y: f32, radius: f32) -> bool {
         let min_x = (x - radius).floor() as i32;
         let max_x = (x + radius).floor() as i32;
         let min_y = (y - radius).floor() as i32;
         let max_y = (y + radius).floor() as i32;
-        (min_y..=max_y)
-            .all(|ty| (min_x..=max_x).all(|tx| self.tile(tx, ty).is_some_and(Terrain::walkable)))
+        (min_y..=max_y).all(|ty| (min_x..=max_x).all(|tx| self.walkable(tx, ty)))
     }
 }
 
