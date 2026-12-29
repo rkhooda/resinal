@@ -6,7 +6,7 @@ use crate::{
 };
 use serde::Deserialize;
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum AssetId {
     Tree,
@@ -47,7 +47,42 @@ pub struct Placement {
     #[serde(default)]
     pub variant: u8,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+impl Placement {
+    pub fn glyph(&self, p: [i32; 2], density: Density, layer: Layer) -> Option<Glyph> {
+        let n = density.cells();
+        asset_glyph(
+            self,
+            self.id.definition(),
+            [p[0] * 8 / n, p[1] * 8 / n],
+            layer,
+        )
+    }
+    /// Expose a whole object silhouette when its contact footprint is discovered.
+    /// This reads perception only; no cells behind the object become explored.
+    pub fn discovery(&self, p: &crate::visibility::Perception) -> crate::visibility::Discovery {
+        use crate::visibility::Discovery;
+        let d = self.id.definition();
+        let [ox, oy, w, h] = d.footprint;
+        if w == 0 || h == 0 {
+            return p.state(
+                self.at[0] + d.anchor[0].floor() as i32,
+                self.at[1] + d.anchor[1].floor() as i32,
+            );
+        }
+        let mut state = Discovery::Unexplored;
+        for y in self.at[1] + oy..self.at[1] + oy + h {
+            for x in self.at[0] + ox..self.at[0] + ox + w {
+                match p.state(x, y) {
+                    Discovery::Visible => return Discovery::Visible,
+                    Discovery::Explored => state = Discovery::Explored,
+                    Discovery::Unexplored => {}
+                }
+            }
+        }
+        state
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Layer {
     Detail,
     Shadow,
@@ -858,6 +893,33 @@ mod tests {
         assert_eq!(e.cabins[0].exterior_state(&p), Discovery::Visible);
         assert_eq!(p.state(68, 36), Discovery::Unexplored);
         assert_eq!(e.cabins[1].exterior_state(&p), Discovery::Unexplored);
+    }
+    #[test]
+    fn visible_tree_contact_exposes_its_crown_without_discovering_hidden_trees() {
+        use crate::visibility::{Discovery, Perception, Vision};
+        let w=World::load(r#"{"width":8,"height":8,"spawn":[3.5,6.5],"rows":["gggggggg","gggtgggg","gggggggg","gggtgggg","gggggggg","gggggggg","gggggggg","gggggggg"]}"#).unwrap();
+        let e = Environment::new(&w);
+        let mut v = Vision::new(&w);
+        v.update(&w, [3, 6], 7);
+        let mut p = Perception::new(&w);
+        p.update(&v, |_, _| 1.0);
+        let visible = e
+            .placements
+            .iter()
+            .find(|a| a.id == AssetId::Tree && a.at == [2, 0])
+            .unwrap();
+        let hidden = e
+            .placements
+            .iter()
+            .find(|a| a.id == AssetId::Tree && a.at == [2, -2])
+            .unwrap();
+        assert_eq!(visible.discovery(&p), Discovery::Visible);
+        assert_eq!(hidden.discovery(&p), Discovery::Unexplored);
+        assert_eq!(p.state(3, 1), Discovery::Unexplored);
+        assert!((0..32).any(|y| (0..24).any(|x| visible
+            .glyph([x, y], Density::Eight, Layer::Canopy)
+            .is_some())));
+        assert_eq!(p.state(3, 1), Discovery::Unexplored);
     }
     #[test]
     fn indexed_world_art_is_stable_and_aligned() {

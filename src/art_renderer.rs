@@ -3,24 +3,25 @@ use macroquad::prelude::*;
 use resinal::art_cache::ArtCache;
 use resinal::{
     art::{self, Density},
-    environment::{Environment, Layer},
+    environment::{AssetId, Environment, Layer, Placement},
+    visibility::{Discovery, Perception},
     world::World,
 };
+use std::collections::HashMap;
 const CHUNK: i32 = 8;
-// Four 192×320 RGBA textures per full-density chunk; 80-chunk ceiling; empty layers allocate no GPU texture.
+// Ground/roof chunks plus shared object sprites. History expands only to fit the viewport.
 const LIMIT: usize = 80;
 const GW: u32 = 3;
 const GH: u32 = 5;
 #[derive(Clone, Copy, Debug)]
 pub enum RenderLayer {
     Ground = 0,
-    Body = 1,
-    Canopy = 2,
-    Roof = 3,
+    Roof = 1,
 }
 pub struct ArtRenderer {
     atlas: Texture2D,
-    chunks: ArtCache<[Option<Texture2D>; 4]>,
+    chunks: ArtCache<[Option<Texture2D>; 2]>,
+    sprites: HashMap<(AssetId, u8, Layer), Texture2D>,
     pub density: Density,
     pub environment: Environment,
 }
@@ -54,13 +55,93 @@ fn bitmap(ch: u8) -> [u8; 5] {
     }
 }
 
+pub struct ObjectView {
+    pub bounds: [i32; 4],
+    pub origin: [f32; 2],
+    pub cell: [f32; 2],
+    pub player: [f32; 2],
+    pub time: f64,
+    pub full: bool,
+    pub animation: bool,
+}
 impl ArtRenderer {
     pub fn new(world: &World, density: Density) -> Self {
+        let environment = Environment::new(world);
+        let sprites = make_sprites(&environment, density);
         Self {
             atlas: make_atlas(),
             chunks: ArtCache::new(LIMIT),
+            sprites,
             density,
-            environment: Environment::new(world),
+            environment,
+        }
+    }
+    pub fn draw_objects(
+        &self,
+        layer: Layer,
+        v: &ObjectView,
+        perception: &Perception,
+        light: impl Fn(i32, i32) -> f32,
+    ) {
+        for p in &self.environment.placements {
+            let d = p.id.definition();
+            if p.at[0] + d.size[0] <= v.bounds[0]
+                || p.at[0] >= v.bounds[2]
+                || p.at[1] + d.size[1] <= v.bounds[1]
+                || p.at[1] >= v.bounds[3]
+            {
+                continue;
+            }
+            let state = if v.full {
+                Discovery::Visible
+            } else {
+                p.discovery(perception)
+            };
+            if state == Discovery::Unexplored {
+                continue;
+            }
+            let Some(texture) = self.sprites.get(&(p.id, p.variant, layer)) else {
+                continue;
+            };
+            let anchor = [p.at[0] as f32 + d.anchor[0], p.at[1] as f32 + d.anchor[1]];
+            let mut tint = crate::shade(
+                WHITE,
+                light(anchor[0].floor() as i32, anchor[1].floor() as i32),
+                state == Discovery::Explored,
+            );
+            if layer == Layer::Canopy {
+                let center = [
+                    p.at[0] as f32 + d.size[0] as f32 * 0.5,
+                    p.at[1] as f32 + d.size[1] as f32 * 0.5,
+                ];
+                let distance = (center[0] - v.player[0]).hypot((center[1] - v.player[1]) * 0.7);
+                if distance < 2.4 {
+                    tint.a = (0.28 + distance * 0.27).min(1.0);
+                }
+            }
+            let rotation = if v.animation && state == Discovery::Visible {
+                resinal::ambient::wind(anchor, v.time) * d.sway * 0.12
+            } else {
+                0.0
+            };
+            draw_texture_ex(
+                texture,
+                v.origin[0] + p.at[0] as f32 * v.cell[0],
+                v.origin[1] + p.at[1] as f32 * v.cell[1],
+                tint,
+                DrawTextureParams {
+                    dest_size: Some(vec2(
+                        d.size[0] as f32 * v.cell[0],
+                        d.size[1] as f32 * v.cell[1],
+                    )),
+                    rotation,
+                    pivot: Some(vec2(
+                        v.origin[0] + anchor[0] * v.cell[0],
+                        v.origin[1] + anchor[1] * v.cell[1],
+                    )),
+                    ..Default::default()
+                },
+            );
         }
     }
     pub fn glyph(&self, symbol: u8, position: [f32; 2], size: [f32; 2], tint: Color) {
@@ -85,6 +166,7 @@ impl ArtRenderer {
         if self.density != density {
             self.density = density;
             self.chunks.clear();
+            self.sprites = make_sprites(&self.environment, density);
         }
     }
     pub fn cached_chunks(&self) -> usize {
@@ -137,6 +219,62 @@ impl ArtRenderer {
         }
     }
 }
+fn make_sprites(
+    environment: &Environment,
+    density: Density,
+) -> HashMap<(AssetId, u8, Layer), Texture2D> {
+    let mut sprites = HashMap::new();
+    for p in &environment.placements {
+        for layer in [Layer::Body, Layer::Canopy] {
+            if (layer == Layer::Canopy && p.id != AssetId::Tree)
+                || (layer == Layer::Body
+                    && p.id.definition().layer != Layer::Body
+                    && p.id != AssetId::Tree)
+            {
+                continue;
+            }
+            sprites
+                .entry((p.id, p.variant, layer))
+                .or_insert_with(|| make_sprite(p, density, layer));
+        }
+    }
+    sprites
+}
+fn make_sprite(p: &Placement, density: Density, layer: Layer) -> Texture2D {
+    let d = p.id.definition();
+    let n = density.cells();
+    let mut image = Image::gen_image_color(
+        (d.size[0] * n * GW as i32) as u16,
+        (d.size[1] * n * GH as i32) as u16,
+        Color::new(0.0, 0.0, 0.0, 0.0),
+    );
+    for y in 0..d.size[1] * n {
+        for x in 0..d.size[0] * n {
+            let Some(glyph) = p.glyph([x, y], density, layer) else {
+                continue;
+            };
+            let rows = bitmap(glyph.symbol);
+            for py in 0..GH {
+                for px in 0..GW {
+                    let ink = rows[py as usize] & (1 << (2 - px)) != 0;
+                    let rgb = if ink {
+                        glyph.color
+                    } else {
+                        glyph.color.map(|v| (v as f32 * 0.40) as u8)
+                    };
+                    image.set_pixel(
+                        x as u32 * GW + px,
+                        y as u32 * GH + py,
+                        Color::from_rgba(rgb[0], rgb[1], rgb[2], 255),
+                    );
+                }
+            }
+        }
+    }
+    let texture = Texture2D::from_image(&image);
+    texture.set_filter(FilterMode::Nearest);
+    texture
+}
 fn make_atlas() -> Texture2D {
     let mut image = Image::gen_image_color(
         (16 * GW) as u16,
@@ -178,11 +316,11 @@ fn make_chunk(
     environment: &Environment,
     key: (i32, i32),
     density: Density,
-) -> [Option<Texture2D>; 4] {
+) -> [Option<Texture2D>; 2] {
     let n = density.cells();
     let width = CHUNK as u32 * n as u32 * GW;
     let height = CHUNK as u32 * n as u32 * GH;
-    let mut images: [Image; 4] = std::array::from_fn(|_| {
+    let mut images: [Image; 2] = std::array::from_fn(|_| {
         Image::gen_image_color(width as u16, height as u16, Color::new(0.0, 0.0, 0.0, 0.0))
     });
     for y in 0..CHUNK * n {
@@ -194,12 +332,7 @@ fn make_chunk(
                 .or(sample.object);
             let shadow = environment.sample(p, density, Layer::Shadow);
             let roof = environment.cabins.iter().find_map(|c| c.roof(p, density));
-            let glyphs = [
-                detail.or(Some(sample.ground)),
-                environment.sample(p, density, Layer::Body),
-                environment.sample(p, density, Layer::Canopy),
-                roof,
-            ];
+            let glyphs = [detail.or(Some(sample.ground)), roof];
             for (layer, glyph) in glyphs.into_iter().enumerate() {
                 let Some(glyph) = glyph else {
                     continue;
@@ -216,7 +349,7 @@ fn make_chunk(
                         } else {
                             glyph
                                 .color
-                                .map(|v| (v as f32 * if layer == 3 { 0.72 } else { 0.40 }) as u8)
+                                .map(|v| (v as f32 * if layer == 1 { 0.72 } else { 0.40 }) as u8)
                         };
                         if layer == 0 && shadow.is_some() {
                             for v in &mut rgb {

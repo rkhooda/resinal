@@ -382,39 +382,46 @@ async fn main() {
         artwork.prepare(&game.world, [minx, miny, maxx, maxy]);
         clear_background(color(2, 4, 3));
         let mut visible = 0;
-        // Static artwork is shared by normal play and showcase inspection.
-        for layer in [
-            art_renderer::RenderLayer::Ground,
-            art_renderer::RenderLayer::Body,
-        ] {
-            for y in miny..maxy {
-                for x in minx..maxx {
-                    let state = if debug && debug_full {
-                        Discovery::Visible
-                    } else {
-                        perception.state(x, y)
-                    };
-                    if state == Discovery::Unexplored {
-                        continue;
-                    }
-                    let tint = shade(WHITE, visual_light(x, y), state == Discovery::Explored);
-                    artwork.draw(
-                        [x, y],
-                        [
-                            origin[0] + x as f32 * cell[0],
-                            origin[1] + y as f32 * cell[1],
-                        ],
-                        cell,
-                        tint,
-                        layer,
-                        0.0,
-                    );
-                    if matches!(layer, art_renderer::RenderLayer::Ground) {
-                        visible += 1;
-                    }
+        // Ground, details and contact shadows remain chunk cached.
+        for y in miny..maxy {
+            for x in minx..maxx {
+                let state = if debug && debug_full {
+                    Discovery::Visible
+                } else {
+                    perception.state(x, y)
+                };
+                if state == Discovery::Unexplored {
+                    continue;
                 }
+                artwork.draw(
+                    [x, y],
+                    [
+                        origin[0] + x as f32 * cell[0],
+                        origin[1] + y as f32 * cell[1],
+                    ],
+                    cell,
+                    shade(WHITE, visual_light(x, y), state == Discovery::Explored),
+                    art_renderer::RenderLayer::Ground,
+                    0.0,
+                );
+                visible += 1;
             }
         }
+        let object_view = art_renderer::ObjectView {
+            bounds: [minx, miny, maxx, maxy],
+            origin,
+            cell,
+            player: [game.player.x, game.player.y],
+            time,
+            full: debug && debug_full,
+            animation,
+        };
+        artwork.draw_objects(
+            resinal::environment::Layer::Body,
+            &object_view,
+            &perception,
+            visual_light,
+        );
         environment_effects::draw(
             &artwork,
             &game.world,
@@ -592,79 +599,59 @@ async fn main() {
                 .iter()
                 .map(|c| c.exterior_state(&perception)),
         );
-        // Elevated foliage is separate from ground/body layers. Near-player transparency
-        // keeps the existing character readable pending Phase 2.6 contact-depth sorting.
-        for layer in [
-            art_renderer::RenderLayer::Canopy,
-            art_renderer::RenderLayer::Roof,
-        ] {
-            for y in miny..maxy {
-                for x in minx..maxx {
-                    let roof = if matches!(layer, art_renderer::RenderLayer::Roof) {
-                        artwork
-                            .environment
-                            .cabins
-                            .iter()
-                            .enumerate()
-                            .find(|(_, c)| {
-                                x >= c.bounds[0]
-                                    && x < c.bounds[2]
-                                    && y >= c.bounds[1]
-                                    && y < c.bounds[3] - 1
-                            })
-                    } else {
-                        None
-                    };
-                    if matches!(layer, art_renderer::RenderLayer::Roof) && roof.is_none() {
-                        continue;
-                    }
-                    if roof.is_some_and(|(_, c)| c.contains([game.player.x, game.player.y])) {
-                        continue;
-                    }
-                    let state = if debug && debug_full {
-                        Discovery::Visible
-                    } else if let Some((i, _)) = roof {
-                        roof_states[i]
-                    } else {
-                        perception.state(x, y)
-                    };
-                    if state == Discovery::Unexplored {
-                        continue;
-                    }
+        // Whole silhouettes follow their discovered contact footprints, never hidden floor cells.
+        artwork.draw_objects(
+            resinal::environment::Layer::Canopy,
+            &object_view,
+            &perception,
+            visual_light,
+        );
+        for (i, cabin_roof) in artwork.environment.cabins.iter().enumerate() {
+            if cabin_roof.contains([game.player.x, game.player.y]) {
+                continue;
+            }
+            let state = if debug && debug_full {
+                Discovery::Visible
+            } else {
+                roof_states[i]
+            };
+            if state == Discovery::Unexplored {
+                continue;
+            }
+            for y in miny.max(cabin_roof.bounds[1])..maxy.min(cabin_roof.bounds[3] - 1) {
+                for x in minx.max(cabin_roof.bounds[0])..maxx.min(cabin_roof.bounds[2]) {
                     let light = if debug && debug_full {
                         1.0
-                    } else if roof.is_some() {
-                        lantern.strength([x as f32 + 0.5, y as f32 + 0.5])
                     } else {
-                        visual_light(x, y)
+                        lantern.strength([x as f32 + 0.5, y as f32 + 0.5])
                     };
-                    let mut tint = shade(WHITE, light, state == Discovery::Explored);
-                    let distance =
-                        (x as f32 + 0.5 - game.player.x).hypot(y as f32 + 0.5 - game.player.y);
-                    if matches!(layer, art_renderer::RenderLayer::Canopy)
-                        && animation
-                        && state == Discovery::Visible
-                    {
-                        let breeze =
-                            1.0 + 0.025 * resinal::ambient::wind([x as f32, y as f32], time);
-                        tint.r *= breeze;
-                        tint.g *= breeze;
-                        tint.b *= breeze;
-                    }
-                    if matches!(layer, art_renderer::RenderLayer::Canopy) && distance < 2.0 {
-                        tint.a = 0.25 + distance * 0.3;
-                    }
+                    let tint = shade(WHITE, light, state == Discovery::Explored);
+                    let position = [
+                        origin[0] + x as f32 * cell[0],
+                        origin[1] + y as f32 * cell[1],
+                    ];
                     artwork.draw(
                         [x, y],
-                        [
-                            origin[0] + x as f32 * cell[0],
-                            origin[1] + y as f32 * cell[1],
-                        ],
+                        position,
                         cell,
                         tint,
-                        layer,
+                        art_renderer::RenderLayer::Roof,
                         0.0,
                     );
+                    if animation
+                        && weather.rain
+                        && state == Discovery::Visible
+                        && hash(x, y).is_multiple_of(3)
+                    {
+                        let mut rain_tint = tint;
+                        rain_tint.a = 0.06 + 0.04 * (time as f32 * 2.1 + x as f32 + y as f32).sin();
+                        artwork.glyph(
+                            b'_',
+                            [position[0] + cell[0] * 0.4, position[1] + cell[1] * 0.5],
+                            [cell[0] * 0.25, cell[1] * 0.12],
+                            rain_tint,
+                        );
+                    }
                 }
             }
         }
