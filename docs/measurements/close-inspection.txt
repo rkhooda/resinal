@@ -1,0 +1,10 @@
+Date: 2026-12-29T08:38:15.424995+00:00
+Platform: macOS-26.5-arm64-arm-64bit (arm64)
+Source revision: 593633a7bee3ec1176bffa77ea6c28a6fdac4f4f
+Command: ./target/release/resinal --showcase --inspect interior --full-light --zoom 3.5 --size 960x640 --capture-dir docs/screenshots/close-inspection
+Exit: 0
+Child process peak RSS: 108.69 MiB
+Frame statistics exclude the first 30 frames of each 120-frame scene.
+Peak RSS includes startup, texture generation, screenshots and PNG encoding.
+INSPECT interior full: 90 frames mean 16.67 ms p95 17.83 ms; cache chunks 8 misses 8
+CPU p95 0.188 ms (input/simulation/render submission; excludes swap and readback)

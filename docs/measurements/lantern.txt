@@ -1,0 +1,18 @@
+Date: 2026-12-29T08:36:35.231969+00:00
+Platform: macOS-26.5-arm64-arm-64bit (arm64)
+Source revision: 593633a7bee3ec1176bffa77ea6c28a6fdac4f4f
+Command: ./target/release/resinal --showcase --tour --capture-dir docs/screenshots
+Exit: 0
+Child process peak RSS: 128.23 MiB
+Frame statistics exclude the first 30 frames of each 120-frame scene.
+Peak RSS includes startup, texture generation, screenshots and PNG encoding.
+INSPECT forest lantern: 90 frames mean 16.66 ms p95 17.05 ms; cache chunks 36 misses 36
+CPU p95 0.300 ms (input/simulation/render submission; excludes swap and readback)
+INSPECT path lantern: 90 frames mean 16.71 ms p95 20.36 ms; cache chunks 44 misses 44
+CPU p95 0.563 ms (input/simulation/render submission; excludes swap and readback)
+INSPECT pond lantern: 90 frames mean 16.64 ms p95 22.03 ms; cache chunks 45 misses 45
+CPU p95 1.289 ms (input/simulation/render submission; excludes swap and readback)
+INSPECT exterior lantern: 90 frames mean 16.67 ms p95 19.23 ms; cache chunks 53 misses 53
+CPU p95 0.616 ms (input/simulation/render submission; excludes swap and readback)
+INSPECT interior lantern: 90 frames mean 16.62 ms p95 20.76 ms; cache chunks 55 misses 55
+CPU p95 1.004 ms (input/simulation/render submission; excludes swap and readback)

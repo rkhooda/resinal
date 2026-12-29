@@ -1,46 +1,46 @@
 # Progress
 
-## Phase 2.4 in progress
+## Phase 2.5 environmental implementation
 
-The prototype has a toggleable flickering lantern, a fixed warm cabin light, cached line-of-sight visibility and per-observer exploration buffers. Terrain outside current visibility is remembered as dim static outlines; unexplored terrain is black. Rain and mist are cosmetic, time-based and configurable, and rain is capped at 96 particles. The first cabin has decorative furnishings and a warm lamp. Water and foliage have restrained animated overlays and the player has directional glyphs. The default zoom is 1.8× and adjustable with [ and ]. F3 exposes counts and optional full-light, collision, field-of-view and illumination overlays.
+The environmental scope is implemented in playable gameplay and inspected through actual framebuffer captures. The authored clearing contains dense woodland groves, winding paths, an irregular pond and shore, overgrowth, broken fence lines, rocks, logs, signs, a cart, lantern-post artwork and two accessible cabins. Thirty reusable original asset types supply vegetation, objects and cabin furnishings. Terrain, object palettes, ground shadows, surface highlights and layered crowns share one micro-ASCII style.
 
-The visibility system uses integer supercover line-of-sight rather than shadowcasting, with closed diagonal corners. It recomputes on tile movement; the map is currently immutable. Lighting and exploration are separate data structures, and no networking is implemented.
+The first cabin has weathered timber, a two-slope top-down roof, windows/curtains, steps, beams, foundation growth, bed/blanket/pillow, dining furniture, shelves/clutter, a rug, lamp and stove. Entering removes that cabin's roof. The stationary light and connected-floor visibility remain stable as the observer moves. The second cabin remains unlit by a stationary lamp.
 
-The camera now has a central deadzone. The first cabin uses its connected floor and fixed lamp visibility to maintain stable illuminated floor visibility while the player is inside; the separate second cabin is not automatically illuminated. This is not a general room or door system.
+Lantern lighting, fog of war, exploration, camera deadzone, weather, graphics settings, audio controls and 30/60 FPS options remain functional. Water depth is continuous near shore; lilies, reeds, coherent highlights, stylized vegetation/lantern reflections and fading rain rings add detail. Canopies and low vegetation move gently without regenerating static artwork. Basic near-player grass response and water wakes are retained. Networking, accounts, quests, inventory, combat, creatures, persistent progression, character redesign and full village expansion were not added. Phase 2.6 has not begun.
 
 ## Verification
 
-`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (20 tests), and `cargo build --release` pass. The tests cover falloff, light state and combination, obstruction, symmetry, exploration, cache behavior, weather bounds, and the existing movement and collision cases.
+The final code passes `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (**36 library tests plus one renderer test**) and `cargo build --release`. Existing movement, collision, lighting, visibility, camera, weather and audio tests remain. New coverage checks asset definitions/placement/opacity/footprints, deterministic world alignment at both densities, neighbour-aware material transitions, continuous water depth, map and cabin connectivity, roof/object silhouette discovery without hidden-cell revelation, every walkable first-room observer position, cache reuse/eviction/invalidation and presentation-aware pacing.
 
-The user previously reported launching Phase 1 manually. The user supplied a screenshot showing the earlier zoomed build. The subsequent lighting, detail and interface changes have not been graphically playtested. Visual behavior and representative performance are not verified; see the process sample below.
+Actual graphical execution succeeded on Apple M1/macOS. All five inspection locations were captured in full light and normal lighting and the images reviewed. Additional real captures exercise a fixed-lamp interior walk with the player lantern off, the 4×4 grid at 960×640/30 FPS, and a close 8×8 view at zoom 3.5. The cabin walk showed stable floorboards; a dedicated automated test also verifies that property. Capture tools use the live game framebuffer, not mockups or generated concept art. See [the inspection guide and screenshots](ENVIRONMENT.md).
 
-## Audio provenance
+The default tours average approximately 60 FPS with p95 frame intervals up to 22.03 ms. Peak capture-process RSS is 128.23–136.67 MiB; the smaller 4×4/30 FPS configuration peaked at 111.08 MiB. These are short measured runs, not a guarantee for all hardware or a perfectly uniform 60 FPS. Read [methodology and raw reports](PERFORMANCE.md).
 
-All sounds are synthesized by original code at runtime; there are no external sound assets. The CPAL dependency is Apache-2.0 licensed. Audio initialization errors are reported and leave the game running silently. The output supports f32, i16 and u16 audio devices; other formats fall back to silence.
+## Known limitations and unverified acceptance
 
-## Outstanding work
+- The roughly 100 MB memory target is not met. Cold cache construction/upload is synchronous, and long-run traversal/thermal behavior has not been profiled.
+- Low-end Linux and other graphics/audio devices are untested. The pause-menu implementation was preserved; every interactive menu/key combination was not manually exercised during the automated graphical runs.
+- Human artistic approval remains outstanding. No reference image was available in this conversation/workspace, so an exact visual match cannot be asserted.
+- Fog boundaries still use logical cells. Roof transitions switch at the doorway. Object/body/player/canopy passes preserve readability, while comprehensive contact-depth sorting and reactive vegetation remain Phase 2.6 scope.
+- Water reflections are stylized. The second cabin has no fixed lamp. Exploration/settings are not saved.
+- Existing audio has not been auditioned in this phase. CPAL supports f32, i16 and u16 devices and falls back to silence if initialization fails.
 
-Phase 2.4 is not visually accepted. A cached micro-glyph renderer and a separate playable showcase are implemented, but their visual quality, smoothness, lighting alignment, and suitability for the requested art direction have not been verified. The cabin artwork redesign, detailed humanoid, reactive vegetation, comprehensive depth sorting, screenshots, and representative performance measurements remain outstanding. The current camera and cabin changes have automated coverage but have not been graphically verified. Procedural audio is implemented but has not been auditioned on an audio device; master, ambient and effects levels can be adjusted in the pause menu. Water ripples, vegetation, lighting quality, cabin details and procedural audio need visual and auditory evaluation and tuning. The pause menu provides basic lighting, rain, fog, animation and 30/60 FPS options. Frame pacing uses a sleep before the presentation step and depends on operating-system scheduling and display synchronization; actual rates remain unmeasured. A limited foreground foliage overlap has been added but needs visual playtesting; comprehensive depth sorting and a handcrafted clearing redesign remain outstanding. Audio supports f32, i16 and u16 output devices and its terrain and cabin cues are simple synthesized approximations. Perception now requires both geometric sight and sufficient illumination; previously explored terrain remains dimly visible. The current interior details are decorative and do not affect collision. The default font, glyph alignment and batching remain unverified. Exploration and settings do not persist across launches.
+## Artwork and audio provenance
 
-## Manual playtest checklist
+All visual templates, glyph bitmaps, palettes and procedural shapes are original project work. There are no third-party visual assets. Existing sounds remain synthesized by the project's original runtime code; no new sound assets or music were added. The CPAL dependency is Apache-2.0 licensed.
 
-- Launch with `cargo run --release`; check the window, resize behavior, glyph alignment, movement and collision.
-- Toggle L and walk around trees, corners and cabin walls; check darkness, light falloff, flicker, shadow leaks and visibility transitions.
-- Explore an area, move away, and verify unexplored darkness and dim, static remembered terrain.
-- Visit the cabin northeast of spawn; inspect its entry, interior lighting and silhouettes.
-- Toggle R, F and G and exercise every pause-menu setting; inspect rain, mist, water, foliage and the directional player for readability and distracting artifacts.
-- Listen for wind, rain, lantern, water, footsteps and cabin ambience; test volume controls, mute and behavior without a usable audio device.
-- Toggle F3 and test 1–4, including full-light mode; check diagnostic counts and zoom; observe FPS and measure memory with platform tools on representative hardware. Displayed frame time uses the unclamped frame delta; performance has not been measured.
+## Manual review
 
+Run `cargo run --release -- --showcase --inspect forest --full-light`. With F3 enabled, F6 cycles forest/path/pond/exterior/interior and 1 toggles normal illumination. Inspect both densities with 5 and several zooms with brackets. Walk through the cabin entrance, turn L off, and check the static room while moving. Exercise rain/fog/reduced rain, every pause-menu setting, resize behavior and audio on a real device. Detailed commands, coordinates and per-view images are in [ENVIRONMENT.md](ENVIRONMENT.md).
 
-## Micro-ASCII verification notes
+## Phase 2.5 commits
 
-Run `cargo run --release -- --showcase`. Walk the clearing and pond, toggle F3 then 1 for full-light versus normal lantern-lit inspection, and press 5 while diagnostics are open to compare densities. Test both densities at several window sizes and zoom levels, and look for texture movement, missing chunks, hard visibility edges and cache-miss stutter. The command-line process launched, but the available computer-control interface could not attach to its window, so no screenshot or visual playtest was obtained. A single process sample from an earlier build was 93,680 KiB RSS; it is not an FPS benchmark and does not establish final-build memory use. The 8× default is provisional, not a measured choice.
+- `8dfcc98` feat: add reusable environmental artwork assets
+- `8cfa745` feat: layer environmental materials foliage and cabin roofs
+- `e51c7e5` feat: compose forest clearing and furnish playable cabin showcase
+- `2ca5125` perf: retain visible artwork chunks and account for presentation pacing
+- `5f07d39` feat: animate pond and vegetation with stable cabin illumination
+- `b615c4c` fix: discover cabin roofs independently of hidden room floors
+- `593633a` fix: preserve discovered environmental silhouettes with shared asset textures
 
-## Phase 2.5 composition milestone
-
-The authored clearing now contains woodland groves, a winding through-route with cabin and pond approaches, an irregular pond, broken fence runs, abandoned props and furnished cabins. `tools/build_clearing.py` rebuilds the committed maps from the authored shapes and placements. Both cabins and all five inspection destinations pass reachability tests, including object footprints; the original lamp coordinates and connected-floor visibility fix remain unchanged. F3/F6 cycles inspection points. `--inspect forest|path|pond|exterior|interior` selects a playable starting point. `--capture-dir PATH` captures a real framebuffer after 120 frames, and `--tour` repeats for all five views. Visual review and animation refinement are ongoing.
-
-## Phase 2.5 animation and regression milestone
-
-A shared bitmap atlas now renders bounded coherent water highlights, visible-vegetation reflections, warm lantern reflections, fading rain rings and gently bending grass accents over cached static artwork. Shallow/deep water colours interpolate with continuous distance to shore, and shallow areas contain original lily-pad motifs. Canopies have a restrained world-space brightness wave; lamp/window highlights vary without moving their light sources. Existing simple near-player grass response and water wakes are retained. Every walkable observer position in the furnished first cabin passes a fixed-light floor-visibility regression with the player lantern disabled. Asset opacity is consumed by geometric sight; collision remains independent of artwork. Automated checks pass (34 library tests and one renderer test). Final inspection captures and memory/latency results are being recorded separately.
+A separate documentation commit records the final guide, screenshots and measurements. The original project history remains intact.

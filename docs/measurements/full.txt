@@ -1,0 +1,18 @@
+Date: 2026-12-29T08:37:01.707644+00:00
+Platform: macOS-26.5-arm64-arm-64bit (arm64)
+Source revision: 593633a7bee3ec1176bffa77ea6c28a6fdac4f4f
+Command: ./target/release/resinal --showcase --full-light --tour --capture-dir docs/screenshots
+Exit: 0
+Child process peak RSS: 136.67 MiB
+Frame statistics exclude the first 30 frames of each 120-frame scene.
+Peak RSS includes startup, texture generation, screenshots and PNG encoding.
+INSPECT forest full: 90 frames mean 16.67 ms p95 17.31 ms; cache chunks 36 misses 36
+CPU p95 0.336 ms (input/simulation/render submission; excludes swap and readback)
+INSPECT path full: 90 frames mean 16.68 ms p95 18.92 ms; cache chunks 44 misses 44
+CPU p95 0.711 ms (input/simulation/render submission; excludes swap and readback)
+INSPECT pond full: 90 frames mean 16.67 ms p95 19.31 ms; cache chunks 45 misses 45
+CPU p95 0.682 ms (input/simulation/render submission; excludes swap and readback)
+INSPECT exterior full: 90 frames mean 16.67 ms p95 18.15 ms; cache chunks 53 misses 53
+CPU p95 0.411 ms (input/simulation/render submission; excludes swap and readback)
+INSPECT interior full: 90 frames mean 16.66 ms p95 18.26 ms; cache chunks 55 misses 55
+CPU p95 0.414 ms (input/simulation/render submission; excludes swap and readback)

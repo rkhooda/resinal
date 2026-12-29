@@ -1,19 +1,36 @@
 # Resinal
 
-Resinal is an atmospheric ASCII exploration game set in a rural village after its lights and inhabitants disappear. Phase 2.4 is in progress: lantern lighting, visibility, exploration, rain, mist and procedural audio are present, but visual and audio playtesting remain outstanding.
+Resinal is a lightweight atmospheric ASCII exploration game built with Rust and Macroquad. Phase 2.5 adds a handcrafted forest clearing, reusable micro-glyph environmental artwork, an irregular pond, abandoned props and a furnished wooden cabin. Movement, lanterns, fog of war, rain, mist and procedural ambience remain playable. Networking is not implemented.
+
+![Actual playable clearing in full-light inspection](docs/screenshots/forest-full.png)
 
 ## Run
 
-Install a stable Rust toolchain and the platform dependencies required by Macroquad and CPAL (on Linux, ALSA development headers and libraries), then run `cargo run --release` from the project root. The game embeds its JSON map at compile time; changes require a rebuild.
+Install stable Rust and the platform dependencies required by Macroquad and CPAL (on Linux, ALSA development headers/libraries), then run:
 
-Move with WASD or the arrow keys; use [ and ] to adjust camera zoom. L toggles the lantern; R toggles rain; F toggles fog; G toggles reduced rain; Escape pauses or resumes; Q quits while paused. M toggles mute. In the pause menu, use Up/Down to select audio and graphics settings and Left/Right to adjust them. F3 toggles diagnostics; while enabled, 1 toggles full-light inspection, 2 collision cells, 3 FOV edges, and 4 light values. The pause menu also offers 30/60 FPS limits. Settings are not saved.
+```sh
+cargo run --release
+```
 
-## Micro-ASCII showcase
+WASD/arrows move; `[` / `]` adjust zoom (1.2–5×). L toggles the lantern; R rain; F fog; G reduced rain; M mute. Escape pauses/resumes; Q quits while paused. The pause menu provides audio levels, lighting quality, rain, fog, environmental animation and 30/60 FPS limits. Settings are not persisted.
 
-Run `cargo run --release -- --showcase` to enter the separate playable clearing. It starts with the lantern enabled. Press F3 then 1 to toggle full-light inspection; press 1 again for normal lantern lighting. With F3 enabled, 5 toggles the 8×8 and 4×4 visual grids. Use [ and ] for zoom and WASD or arrows to walk; the normal game is still launched without `--showcase`.
+## Playable artwork inspection
 
-The renderer and showcase need visual review at multiple zooms and window sizes; their artistic acceptance and performance are not yet established.
+```sh
+cargo run --release -- --showcase --inspect forest --full-light
+```
+
+Use `--inspect forest|path|pond|exterior|interior` for the five inspection points. They use the real game, collision, camera and visibility systems. Both launch modes currently share the same authored layout. F3 enables diagnostics; 1 toggles full illumination, 2 collision, 3 geometric sight edges, 4 light values, 5 the 4×4/8×8 micro-grid, and F6 cycles inspection points. Use brackets to inspect individual glyphs closely.
+
+See [the artwork guide](docs/ENVIRONMENT.md) for every location, screenshots, map editing, capture commands and asset metadata. [Measured performance](docs/PERFORMANCE.md) records roughly 60 FPS average on an Apple M1 at default settings, with capture-process peak RSS of 128–137 MiB. The roughly 100 MB target is not yet met; frame pacing is not perfectly uniform and low-end Linux remains untested.
 
 ## Development
 
-Run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and `cargo build --release`. See [architecture](docs/ARCHITECTURE.md), [design](docs/GAME_DESIGN.md), [roadmap](docs/ROADMAP.md), and [progress and manual checklist](docs/PROGRESS.md).
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+cargo build --release
+```
+
+There are 37 passing tests. Read [architecture](docs/ARCHITECTURE.md), [progress and limitations](docs/PROGRESS.md), [design](docs/GAME_DESIGN.md) and [roadmap](docs/ROADMAP.md). Static artwork, palettes, glyph bitmaps and templates are original project work; no external visual assets are used. Phase 2.6 has not begun.
