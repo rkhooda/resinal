@@ -1,5 +1,8 @@
+mod art_renderer;
+
 use macroquad::prelude::*;
 use resinal::{
+    art::Density,
     audio::{AudioControls, AudioEngine},
     camera::Camera,
     config,
@@ -123,9 +126,15 @@ fn text(s: &str, x: f32, y: f32, size: u16, c: Color) {
 }
 #[macroquad::main(window_conf)]
 async fn main() {
-    let world =
-        World::load(include_str!("../assets/map.json")).expect("embedded map must be valid");
+    let showcase = std::env::args().any(|arg| arg == "--showcase");
+    let map = if showcase {
+        include_str!("../assets/showcase.json")
+    } else {
+        include_str!("../assets/map.json")
+    };
+    let world = World::load(map).expect("embedded map must be valid");
     let mut game = Game::new(world);
+    let mut artwork = art_renderer::ArtRenderer::new(Density::Eight);
     let mut camera = Camera::new(game.player.x, game.player.y);
     let mut vision = Vision::new(&game.world);
     let mut perception = Perception::new(&game.world);
@@ -246,6 +255,13 @@ async fn main() {
             if is_key_pressed(KeyCode::Key3) {
                 debug_fov = !debug_fov;
             }
+            if is_key_pressed(KeyCode::Key5) {
+                artwork.set_density(if artwork.density == Density::Eight {
+                    Density::Four
+                } else {
+                    Density::Eight
+                });
+            }
             if is_key_pressed(KeyCode::Key4) {
                 debug_light = !debug_light;
             }
@@ -359,6 +375,7 @@ async fn main() {
         let miny = (top[1].floor() as i32).max(0);
         let maxx = (bottom[0].ceil() as i32).min(game.world.width as i32);
         let maxy = (bottom[1].ceil() as i32).min(game.world.height as i32);
+        artwork.prepare(&game.world, [minx, miny, maxx, maxy]);
         clear_background(color(2, 4, 3));
         let mut visible = 0;
         // Backgrounds and glyphs are separate layers; Macroquad batches consecutive draw calls.
@@ -371,6 +388,20 @@ async fn main() {
                         perception.state(x, y)
                     };
                     if state == Discovery::Unexplored {
+                        continue;
+                    }
+                    if !matches!(t, Terrain::Floor | Terrain::Wall) {
+                        let light = visual_light(x, y);
+                        artwork.draw(
+                            [x, y],
+                            [
+                                origin[0] + x as f32 * cell[0],
+                                origin[1] + y as f32 * cell[1],
+                            ],
+                            cell,
+                            shade(WHITE, light, state == Discovery::Explored),
+                        );
+                        visible += 1;
                         continue;
                     }
                     let (_, _, bg) = appearance(
@@ -430,73 +461,75 @@ async fn main() {
                     if state == Discovery::Unexplored {
                         continue;
                     }
-                    let (ch, fg, _) = appearance(
-                        t,
-                        x,
-                        y,
-                        if state == Discovery::Visible && animation {
-                            time
-                        } else {
-                            0.0
-                        },
-                    );
-                    let fg = shade(fg, visual_light(x, y), state == Discovery::Explored);
-                    let mut buf = [0; 4];
-                    text(
-                        ch.encode_utf8(&mut buf),
-                        origin[0] + x as f32 * cell[0] + 1.0,
-                        origin[1] + (y + 1) as f32 * cell[1] - 3.0,
-                        (cell[1] * 0.83) as u16,
-                        fg,
-                    );
-                    // Secondary glyphs live inside the logical cell, preserving the visibility mask.
-                    let detail = match t {
-                        Terrain::Grass => {
-                            if hash(x, y).is_multiple_of(3) {
-                                "\\"
+                    if matches!(t, Terrain::Floor | Terrain::Wall) {
+                        let (ch, fg, _) = appearance(
+                            t,
+                            x,
+                            y,
+                            if state == Discovery::Visible && animation {
+                                time
                             } else {
-                                "."
-                            }
-                        }
-                        Terrain::Path => {
-                            if hash(x, y).is_multiple_of(4) {
-                                ","
-                            } else {
-                                "."
-                            }
-                        }
-                        Terrain::Water => "~",
-                        Terrain::Tree => "Y",
-                        Terrain::Rock => ".",
-                        Terrain::Fence => "-",
-                        Terrain::Wall => {
-                            if hash(x, y).is_multiple_of(3) {
-                                "."
-                            } else {
-                                "-"
-                            }
-                        }
-                        Terrain::Floor => "-",
-                    };
-                    text(
-                        detail,
-                        origin[0] + (x as f32 + 0.53) * cell[0],
-                        origin[1] + (y as f32 + 0.72) * cell[1],
-                        (cell[1] * 0.48) as u16,
-                        fg,
-                    );
-                    if t == Terrain::Tree {
-                        text(
-                            "|",
-                            origin[0] + (x as f32 + 0.42) * cell[0],
-                            origin[1] + (y as f32 + 0.98) * cell[1],
-                            (cell[1] * 0.45) as u16,
-                            shade(
-                                color(123, 96, 67),
-                                visual_light(x, y),
-                                state == Discovery::Explored,
-                            ),
+                                0.0
+                            },
                         );
+                        let fg = shade(fg, visual_light(x, y), state == Discovery::Explored);
+                        let mut buf = [0; 4];
+                        text(
+                            ch.encode_utf8(&mut buf),
+                            origin[0] + x as f32 * cell[0] + 1.0,
+                            origin[1] + (y + 1) as f32 * cell[1] - 3.0,
+                            (cell[1] * 0.83) as u16,
+                            fg,
+                        );
+                        // Secondary glyphs live inside the logical cell, preserving the visibility mask.
+                        let detail = match t {
+                            Terrain::Grass => {
+                                if hash(x, y).is_multiple_of(3) {
+                                    "\\"
+                                } else {
+                                    "."
+                                }
+                            }
+                            Terrain::Path => {
+                                if hash(x, y).is_multiple_of(4) {
+                                    ","
+                                } else {
+                                    "."
+                                }
+                            }
+                            Terrain::Water => "~",
+                            Terrain::Tree => "Y",
+                            Terrain::Rock => ".",
+                            Terrain::Fence => "-",
+                            Terrain::Wall => {
+                                if hash(x, y).is_multiple_of(3) {
+                                    "."
+                                } else {
+                                    "-"
+                                }
+                            }
+                            Terrain::Floor => "-",
+                        };
+                        text(
+                            detail,
+                            origin[0] + (x as f32 + 0.53) * cell[0],
+                            origin[1] + (y as f32 + 0.72) * cell[1],
+                            (cell[1] * 0.48) as u16,
+                            fg,
+                        );
+                        if t == Terrain::Tree {
+                            text(
+                                "|",
+                                origin[0] + (x as f32 + 0.42) * cell[0],
+                                origin[1] + (y as f32 + 0.98) * cell[1],
+                                (cell[1] * 0.45) as u16,
+                                shade(
+                                    color(123, 96, 67),
+                                    visual_light(x, y),
+                                    state == Discovery::Explored,
+                                ),
+                            );
+                        }
                     }
                     if animation && state == Discovery::Visible && t == Terrain::Water {
                         let h = hash(x, y);
@@ -720,7 +753,17 @@ async fn main() {
             }
         }
         draw_rectangle(14.0, 14.0, 280.0, 52.0, Color::from_rgba(10, 15, 13, 195));
-        text("THE CLEARING", 24.0, 35.0, 19, color(201, 185, 149));
+        text(
+            if showcase {
+                "ART SHOWCASE"
+            } else {
+                "THE CLEARING"
+            },
+            24.0,
+            35.0,
+            19,
+            color(201, 185, 149),
+        );
         text(
             if lantern.enabled {
                 "L lantern on  ·  Esc pause"
@@ -745,7 +788,7 @@ async fn main() {
             );
             draw_rectangle(14.0, 72.0, 480.0, 120.0, Color::from_rgba(0, 0, 0, 190));
             text(
-                "1 full light  2 collision  3 FOV  4 light values  [ ] zoom",
+                "1 full light  2 collision  3 FOV  4 light  5 density  [ ] zoom",
                 24.0,
                 168.0,
                 13,

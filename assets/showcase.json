@@ -1,0 +1,40 @@
+{
+  "width": 52,
+  "height": 30,
+  "spawn": [
+    27.5,
+    18.5
+  ],
+  "rows": [
+    "tttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "tttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "ttgggggggggggggggggggggggdddddggggggggggggggggggggtt",
+    "ttgggggggggggggggggggggtgdddddggggggggggggggggggggtt",
+    "ttgggttggggggggtggggggggggdddddgtggggtgggggtggggggtt",
+    "ttgggggtgggtggggggggtgggggdddddgggggggtgggggggtgggtt",
+    "ttggggggggggggggggggggggggdddddgggggggggggggggggggtt",
+    "ttgggggggggggggggggggggggggdddddggggggggggggggggggtt",
+    "ttgggggggrwwwwwwggrgggrggggdddddggggggggggggggggggtt",
+    "ttggggggwwwwwwwwwwgggggggggdddddgrggggggggggtgggggtt",
+    "ttgggggwwwwwwwwwwwwwgggggggdddddggggggggggggggggggtt",
+    "ttggggwwwwwwwwwwwwwwwggggggdddddggggggtgggggggggggtt",
+    "ttggggwwwwwwwwwwwwwwwwgggggdddddggggggggggggggggggtt",
+    "ttgggrwwwwwwwwwwwwwwwwgggggdddddgggggggggggggtggggtt",
+    "ttgggggwwwwwwwwwwwwwwwgggggdddddgggggrggggggggggggtt",
+    "ttgggggwwwwwwwwwwwwwwrgggggdddddggggggggggggggggggtt",
+    "ttggggggwwwwwwwwwwwwggggggdddddggggtggggggggggggggtt",
+    "ttgggggggwwwwwwwwwggggggggdddddgggggggggggggggggggtt",
+    "ttgggggggggwwwwwgggrggggggdddddgggggggggggggggtgggtt",
+    "ttgggggggrgggggggggggggggdddddgggggggggggrggggggggtt",
+    "ttgggtgggggggggggggggggggdddddggggggggggggggggggggtt",
+    "ttggggtgggggggggggggggggdddddgrgggggggggggggggggggtt",
+    "ttggggggggggggggrgggggggdddddgggggggggggggggtgggggtt",
+    "ttggggggtgggggggggggggggdddddgggggggggggggggggggggtt",
+    "ttgggggggggggggggggtgggdddddggggggtggggggtggggggggtt",
+    "ttgggggggggtgggggggggggdddddggggggggtgggggggggggggtt",
+    "ttgggggggggggggtggggggdddddgggggggggggggggggggggggtt",
+    "ttggggggggggggggggggggdddddgggggggggggggggggggggggtt",
+    "tttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "tttttttttttttttttttttttttttttttttttttttttttttttttttt"
+  ]
+}
