@@ -444,6 +444,29 @@ pub struct Cabin {
     pub bounds: [i32; 4],
 }
 impl Cabin {
+    /// A roof is an exterior surface, not the room floor beneath it. Discovering
+    /// a facade exposes only its cosmetic roof silhouette; perception is untouched.
+    pub fn exterior_state(
+        &self,
+        perception: &crate::visibility::Perception,
+    ) -> crate::visibility::Discovery {
+        use crate::visibility::Discovery;
+        let [left, top, right, bottom] = self.bounds;
+        let mut state = Discovery::Unexplored;
+        for y in top..bottom {
+            for x in left..right {
+                if x != left && x != right - 1 && y != top && y != bottom - 1 {
+                    continue;
+                }
+                match perception.state(x, y) {
+                    Discovery::Visible => return Discovery::Visible,
+                    Discovery::Explored => state = Discovery::Explored,
+                    Discovery::Unexplored => {}
+                }
+            }
+        }
+        state
+    }
     pub fn contains(&self, p: [f32; 2]) -> bool {
         p[0] >= (self.bounds[0] + 1) as f32
             && p[0] < (self.bounds[2] - 1) as f32
@@ -822,6 +845,19 @@ mod tests {
             c.roof([65 * 8, 36 * 8], Density::Eight)
         );
         assert!(c.roof([59 * 8, 36 * 8], Density::Eight).is_none());
+    }
+    #[test]
+    fn roof_surface_discovery_does_not_reveal_the_room_beneath() {
+        use crate::visibility::{Discovery, Perception, Vision};
+        let w = World::load(include_str!("../assets/map.json")).unwrap();
+        let e = Environment::new(&w);
+        let mut p = Perception::new(&w);
+        let mut v = Vision::new(&w);
+        v.update(&w, [65, 45], 10);
+        p.update(&v, |_, _| 1.0);
+        assert_eq!(e.cabins[0].exterior_state(&p), Discovery::Visible);
+        assert_eq!(p.state(68, 36), Discovery::Unexplored);
+        assert_eq!(e.cabins[1].exterior_state(&p), Discovery::Unexplored);
     }
     #[test]
     fn indexed_world_art_is_stable_and_aligned() {

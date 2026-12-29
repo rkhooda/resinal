@@ -110,6 +110,7 @@ async fn main() {
         Density::Eight
     };
     let mut artwork = art_renderer::ArtRenderer::new(&game.world, density);
+    let mut roof_states = Vec::with_capacity(artwork.environment.cabins.len());
     let mut camera = Camera::new(game.player.x, game.player.y);
     let mut vision = Vision::new(&game.world);
     let mut perception = Perception::new(&game.world);
@@ -121,7 +122,7 @@ async fn main() {
         position: [game.player.x, game.player.y],
         radius: 17.0,
         intensity: 1.0,
-        enabled: true,
+        enabled: !args.iter().any(|s| s == "--lantern-off"),
     };
     let cabin = Light {
         id: 2,
@@ -583,6 +584,14 @@ async fn main() {
                 color(80, 75, 64)
             },
         );
+        roof_states.clear();
+        roof_states.extend(
+            artwork
+                .environment
+                .cabins
+                .iter()
+                .map(|c| c.exterior_state(&perception)),
+        );
         // Elevated foliage is separate from ground/body layers. Near-player transparency
         // keeps the existing character readable pending Phase 2.6 contact-depth sorting.
         for layer in [
@@ -591,26 +600,45 @@ async fn main() {
         ] {
             for y in miny..maxy {
                 for x in minx..maxx {
+                    let roof = if matches!(layer, art_renderer::RenderLayer::Roof) {
+                        artwork
+                            .environment
+                            .cabins
+                            .iter()
+                            .enumerate()
+                            .find(|(_, c)| {
+                                x >= c.bounds[0]
+                                    && x < c.bounds[2]
+                                    && y >= c.bounds[1]
+                                    && y < c.bounds[3] - 1
+                            })
+                    } else {
+                        None
+                    };
+                    if matches!(layer, art_renderer::RenderLayer::Roof) && roof.is_none() {
+                        continue;
+                    }
+                    if roof.is_some_and(|(_, c)| c.contains([game.player.x, game.player.y])) {
+                        continue;
+                    }
                     let state = if debug && debug_full {
                         Discovery::Visible
+                    } else if let Some((i, _)) = roof {
+                        roof_states[i]
                     } else {
                         perception.state(x, y)
                     };
                     if state == Discovery::Unexplored {
                         continue;
                     }
-                    if matches!(layer, art_renderer::RenderLayer::Roof)
-                        && artwork.environment.cabins.iter().any(|c| {
-                            c.contains([game.player.x, game.player.y])
-                                && x >= c.bounds[0]
-                                && x < c.bounds[2]
-                                && y >= c.bounds[1]
-                                && y < c.bounds[3]
-                        })
-                    {
-                        continue;
-                    }
-                    let mut tint = shade(WHITE, visual_light(x, y), state == Discovery::Explored);
+                    let light = if debug && debug_full {
+                        1.0
+                    } else if roof.is_some() {
+                        lantern.strength([x as f32 + 0.5, y as f32 + 0.5])
+                    } else {
+                        visual_light(x, y)
+                    };
+                    let mut tint = shade(WHITE, light, state == Discovery::Explored);
                     let distance =
                         (x as f32 + 0.5 - game.player.x).hypot(y as f32 + 0.5 - game.player.y);
                     if matches!(layer, art_renderer::RenderLayer::Canopy)
