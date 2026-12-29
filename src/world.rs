@@ -58,6 +58,7 @@ pub struct World {
     tiles: Vec<Terrain>,
     pub assets: Vec<crate::environment::Placement>,
     blocked: Vec<bool>,
+    opaque: Vec<bool>,
 }
 impl World {
     pub fn load(data: &str) -> Result<Self, String> {
@@ -80,6 +81,7 @@ impl World {
             }
         }
         let mut blocked = vec![false; map.width * map.height];
+        let mut opaque = blocked.clone();
         for asset in &map.assets {
             let def = asset.id.definition();
             if asset.at[0] < 0
@@ -93,6 +95,7 @@ impl World {
             for y in asset.at[1] + oy..asset.at[1] + oy + h {
                 for x in asset.at[0] + ox..asset.at[0] + ox + w {
                     blocked[y as usize * map.width + x as usize] = true;
+                    opaque[y as usize * map.width + x as usize] |= def.occludes;
                 }
             }
         }
@@ -103,6 +106,7 @@ impl World {
             tiles,
             assets: map.assets,
             blocked,
+            opaque,
         };
         if !world.spawn[0].is_finite()
             || !world.spawn[1].is_finite()
@@ -118,6 +122,14 @@ impl World {
         } else {
             Some(self.tiles[y as usize * self.width + x as usize])
         }
+    }
+    pub fn blocks_vision(&self, x: i32, y: i32) -> bool {
+        self.tile(x, y).is_none_or(Terrain::blocks_vision)
+            || self
+                .opaque
+                .get(y as usize * self.width + x as usize)
+                .copied()
+                .unwrap_or(true)
     }
     pub fn walkable(&self, x: i32, y: i32) -> bool {
         self.tile(x, y).is_some_and(Terrain::walkable)
@@ -140,6 +152,16 @@ mod tests {
         assert!(World::load(include_str!("../assets/map.json")).is_ok());
         assert!(World::load(r#"{"width":1,"height":1,"spawn":[0.5,0.5],"rows":["?"]}"#).is_err());
         assert!(World::load(r#"{"width":2,"height":1,"spawn":[0.5,0.5],"rows":["g"]}"#).is_err());
+    }
+    #[test]
+    fn validates_assets_and_applies_declared_occlusion() {
+        assert!(World::load(r#"{"width":2,"height":1,"spawn":[0.5,0.5],"rows":["gg"],"assets":[{"id":"cart","at":[1,0]}]}"#).is_err());
+        assert!(World::load(r#"{"width":2,"height":1,"spawn":[0.5,0.5],"rows":["gg"],"assets":[{"id":"missing","at":[1,0]}]}"#).is_err());
+        let w = World::load(include_str!("../assets/map.json")).unwrap();
+        assert!(w.blocks_vision(40, 37));
+        assert!(!w.walkable(40, 37));
+        assert!(!w.blocks_vision(65, 38));
+        assert!(w.blocks_vision(-1, -1));
     }
     #[test]
     fn terrain_properties() {

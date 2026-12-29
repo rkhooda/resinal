@@ -19,6 +19,7 @@ pub enum RenderLayer {
     Roof = 3,
 }
 pub struct ArtRenderer {
+    atlas: Texture2D,
     chunks: ArtCache<[Option<Texture2D>; 4]>,
     pub density: Density,
     pub environment: Environment,
@@ -56,10 +57,29 @@ fn bitmap(ch: u8) -> [u8; 5] {
 impl ArtRenderer {
     pub fn new(world: &World, density: Density) -> Self {
         Self {
+            atlas: make_atlas(),
             chunks: ArtCache::new(LIMIT),
             density,
             environment: Environment::new(world),
         }
+    }
+    pub fn glyph(&self, symbol: u8, position: [f32; 2], size: [f32; 2], tint: Color) {
+        draw_texture_ex(
+            &self.atlas,
+            position[0],
+            position[1],
+            tint,
+            DrawTextureParams {
+                source: Some(Rect::new(
+                    (symbol % 16) as f32 * GW as f32,
+                    (symbol / 16) as f32 * GH as f32,
+                    GW as f32,
+                    GH as f32,
+                )),
+                dest_size: Some(vec2(size[0], size[1])),
+                ..Default::default()
+            },
+        );
     }
     pub fn set_density(&mut self, density: Density) {
         if self.density != density {
@@ -116,6 +136,30 @@ impl ArtRenderer {
             );
         }
     }
+}
+fn make_atlas() -> Texture2D {
+    let mut image = Image::gen_image_color(
+        (16 * GW) as u16,
+        (8 * GH) as u16,
+        Color::new(0.0, 0.0, 0.0, 0.0),
+    );
+    for ch in 0..128_u8 {
+        let rows = bitmap(ch);
+        for py in 0..GH {
+            for px in 0..GW {
+                if rows[py as usize] & (1 << (2 - px)) != 0 {
+                    image.set_pixel(
+                        (ch % 16) as u32 * GW + px,
+                        (ch / 16) as u32 * GH + py,
+                        WHITE,
+                    );
+                }
+            }
+        }
+    }
+    let texture = Texture2D::from_image(&image);
+    texture.set_filter(FilterMode::Nearest);
+    texture
 }
 fn tile_source(tile: [i32; 2], density: Density) -> ((i32, i32), Rect) {
     let n = density.cells() as f32;

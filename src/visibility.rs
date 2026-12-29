@@ -172,7 +172,7 @@ pub fn line_visible(world: &World, from: [i32; 2], to: [i32; 2]) -> bool {
     let sx = (to[0] - x).signum();
     let sy = (to[1] - y).signum();
     let (mut ix, mut iy) = (0, 0);
-    let blocked = |x, y| world.tile(x, y).is_none_or(|t| t.blocks_vision());
+    let blocked = |x, y| world.blocks_vision(x, y);
     while ix < dx || iy < dy {
         let a = (1 + 2 * ix) * dy;
         let b = (1 + 2 * iy) * dx;
@@ -266,6 +266,46 @@ mod tests {
         p.update(&geometry, |_, _| 1.0);
         p.reveal_lit_room(&room, [5, 1], &source, |_, _| 1.0);
         assert_eq!(p.state(3, 1), Discovery::Explored);
+    }
+    #[test]
+    fn furnished_cabin_floor_stays_lit_at_every_walkable_observer_position() {
+        let w = World::load(include_str!("../assets/map.json")).unwrap();
+        let room = LitRoom::new(&w, [65, 38]);
+        let lamp = crate::lighting::Light {
+            id: 2,
+            position: [65.5, 38.5],
+            radius: 9.0,
+            intensity: 0.85,
+            enabled: true,
+        };
+        let mut source = Vision::new(&w);
+        source.update(&w, [65, 38], 9);
+        let mut geometry = Vision::new(&w);
+        let mut p = Perception::new(&w);
+        for y in 35..=42 {
+            for x in 61..=70 {
+                if !room.contains(x, y) || !w.walkable(x, y) {
+                    continue;
+                }
+                geometry.update(&w, [x, y], 2);
+                p.update(&geometry, |_, _| 0.0); // Lantern off: only anchored lamp reveals the room.
+                p.reveal_lit_room(&room, [x, y], &source, |x, y| {
+                    lamp.strength([x as f32 + 0.5, y as f32 + 0.5])
+                });
+                for yy in 35..42 {
+                    for xx in 61..71 {
+                        if w.tile(xx, yy) == Some(Terrain::Floor) {
+                            assert_eq!(
+                                p.state(xx, yy),
+                                Discovery::Visible,
+                                "observer {x},{y}; floor {xx},{yy}"
+                            );
+                        }
+                    }
+                }
+                assert_ne!(p.state(69, 65), Discovery::Visible);
+            }
+        }
     }
     #[test]
     fn perception_requires_light_and_preserves_memory() {

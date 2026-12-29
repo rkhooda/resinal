@@ -93,7 +93,15 @@ pub fn material_at(world: &World, p: [f32; 2]) -> Material {
                 Material::DryDirt
             }
         }
-        Terrain::Rock => Material::Moss,
+        Terrain::Rock => {
+            let fx = q[0].fract() - 0.5;
+            let fy = q[1].fract() - 0.5;
+            if (fx / 0.42).powi(2) + (fy / 0.35).powi(2) < 1.0 {
+                Material::Stone
+            } else {
+                Material::Moss
+            }
+        }
         Terrain::Tree => Material::ForestSoil,
         Terrain::Grass | Terrain::Fence => {
             if water > 0 {
@@ -161,13 +169,42 @@ pub fn sample(world: &World, p: [i32; 2], density: Density) -> Sample {
     for c in &mut color {
         *c = (*c as i16 + (h % 11) as i16 - 5).clamp(0, 255) as u8;
     }
-    let symbol = chars[h as usize % chars.len()];
+    let patch = (q[0] * 0.61 + q[1] * 0.31).sin() * (q[1] * 0.47 - q[0] * 0.12).cos();
+    if matches!(m, Material::Grass | Material::Moss | Material::ForestSoil) {
+        let scale = 0.82 + patch * 0.20;
+        for c in &mut color {
+            *c = (*c as f32 * scale) as u8;
+        }
+    }
+    let symbol = if m == Material::Grass && patch < -0.15 {
+        b"..,'"[(h % 4) as usize]
+    } else {
+        chars[h as usize % chars.len()]
+    };
     let mut object = None;
-    if m == Material::ShallowWater && h.is_multiple_of(47) {
-        object = Some(Glyph {
-            symbol: b'_',
-            color: [100, 132, 62],
-        });
+    if matches!(m, Material::ShallowWater | Material::DeepWater) {
+        let depth = water_depth(world, q);
+        let shallow = [31.0, 62.0, 60.0];
+        let deep = [19.0, 39.0, 46.0];
+        for i in 0..3 {
+            background[i] = (shallow[i] * (1.0 - depth) + deep[i] * depth + broad) as u8;
+        }
+        let fx = (local[0] as f32 + 0.5) / n as f32;
+        let fy = (local[1] as f32 + 0.5) / n as f32;
+        if depth < 0.65
+            && hash(tile[0], tile[1], 29).is_multiple_of(5)
+            && ((fx - 0.5) / 0.31).powi(2) + ((fy - 0.55) / 0.19).powi(2) < 1.0
+            && !(fx > 0.5 && fy < 0.55 && fy > 0.48)
+        {
+            object = Some(Glyph {
+                symbol: if fy < 0.5 { b'=' } else { b'_' },
+                color: if fy < 0.5 {
+                    [132, 150, 73]
+                } else {
+                    [67, 101, 53]
+                },
+            });
+        }
     }
     // Shoreline reeds and leaf litter retain stable rooted positions.
     if m == Material::WetMud
@@ -184,6 +221,21 @@ pub fn sample(world: &World, p: [i32; 2], density: Density) -> Sample {
         ground: Glyph { symbol, color },
         object,
     }
+}
+/// Distance to the nearest dry cell edge, rather than a stepped tile count.
+pub fn water_depth(world: &World, p: [f32; 2]) -> f32 {
+    let tile = [p[0].floor() as i32, p[1].floor() as i32];
+    let mut distance = 3.0_f32;
+    for y in tile[1] - 3..=tile[1] + 3 {
+        for x in tile[0] - 3..=tile[0] + 3 {
+            if world.tile(x, y) != Some(Terrain::Water) {
+                let dx = ((p[0] - x as f32 - 0.5).abs() - 0.5).max(0.0);
+                let dy = ((p[1] - y as f32 - 0.5).abs() - 0.5).max(0.0);
+                distance = distance.min(dx.hypot(dy));
+            }
+        }
+    }
+    (distance / 3.0).clamp(0.0, 1.0)
 }
 #[cfg(test)]
 mod tests {
@@ -209,6 +261,12 @@ mod tests {
             .sample([x, y], Density::Eight, crate::environment::Layer::Canopy)
             .is_some())));
         assert!(World::load(include_str!("../assets/showcase.json")).is_ok());
+    }
+    #[test]
+    fn pond_depth_changes_continuously_across_logical_boundaries() {
+        let w = World::load(include_str!("../assets/map.json")).unwrap();
+        assert!(water_depth(&w, [29.5, 47.5]) > water_depth(&w, [37.5, 50.5]));
+        assert!((water_depth(&w, [35.999, 50.4]) - water_depth(&w, [36.001, 50.4])).abs() < 0.001);
     }
     #[test]
     fn transitions_use_neighbors_and_preserve_structure() {

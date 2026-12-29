@@ -1,4 +1,5 @@
 mod art_renderer;
+mod environment_effects;
 
 use macroquad::prelude::*;
 use resinal::{
@@ -15,10 +16,18 @@ use resinal::{
 };
 
 fn window_conf() -> Conf {
+    let args: Vec<String> = std::env::args().collect();
+    let size = args
+        .iter()
+        .position(|a| a == "--size")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|s| s.split_once('x'))
+        .and_then(|(w, h)| Some((w.parse::<i32>().ok()?, h.parse::<i32>().ok()?)))
+        .unwrap_or((1280, 720));
     Conf {
         window_title: "Resinal".into(),
-        window_width: 1280,
-        window_height: 720,
+        window_width: size.0.clamp(640, 2560),
+        window_height: size.1.clamp(360, 1440),
         window_resizable: true,
         ..Default::default()
     }
@@ -94,7 +103,13 @@ async fn main() {
     }
     let mut inspection_frame = 0_usize;
     let mut frame_samples = Vec::with_capacity(120);
-    let mut artwork = art_renderer::ArtRenderer::new(&game.world, Density::Eight);
+    let mut cpu_samples = Vec::with_capacity(120);
+    let density = if argument("--density").is_some_and(|s| s == "4") {
+        Density::Four
+    } else {
+        Density::Eight
+    };
+    let mut artwork = art_renderer::ArtRenderer::new(&game.world, density);
     let mut camera = Camera::new(game.player.x, game.player.y);
     let mut vision = Vision::new(&game.world);
     let mut perception = Perception::new(&game.world);
@@ -125,11 +140,19 @@ async fn main() {
     };
     let mut muted = false;
     let (mut master, mut ambient, mut effects) = (0.5_f32, 0.5_f32, 0.5_f32);
-    let mut zoom = config::ZOOM;
-    let mut fps_limit = 60_u32;
+    let mut zoom = argument("--zoom")
+        .and_then(|s| s.parse::<f32>().ok())
+        .filter(|v| v.is_finite())
+        .unwrap_or(config::ZOOM)
+        .clamp(config::MIN_ZOOM, config::MAX_ZOOM);
+    let mut fps_limit = if argument("--fps").is_some_and(|s| s == "30") {
+        30_u32
+    } else {
+        60_u32
+    };
     let mut menu_item = 0_usize;
-    let mut lighting_low = false;
-    let mut animation = true;
+    let mut lighting_low = args.iter().any(|s| s == "--low-light");
+    let mut animation = !args.iter().any(|s| s == "--no-animation");
     let mut paused = false;
     let mut debug = std::env::args().any(|s| s == "--full-light");
     let mut debug_full = debug;
@@ -254,6 +277,15 @@ async fn main() {
         }
         if capture_dir.is_some() && !paused {
             time += dt as f64;
+            if args.iter().any(|s| s == "--walk") {
+                let [x, y] = match inspection_frame / 30 {
+                    0 => [0.0, -1.0],
+                    1 => [-1.0, 0.0],
+                    2 => [0.0, 1.0],
+                    _ => [1.0, 0.0],
+                };
+                game.update(Action { x, y }, dt);
+            }
         }
         if let Some(engine) = &audio {
             let controls = &engine.controls;
@@ -382,6 +414,24 @@ async fn main() {
                 }
             }
         }
+        environment_effects::draw(
+            &artwork,
+            &game.world,
+            &perception,
+            &environment_effects::Context {
+                bounds: [minx, miny, maxx, maxy],
+                origin,
+                cell,
+                time,
+                rain: weather.rain,
+                enabled: animation,
+                full: debug && debug_full,
+                lantern: lantern.enabled.then_some(lantern.position),
+                player: [game.player.x, game.player.y],
+                moving: (game.player.x - previous[0]).hypot(game.player.y - previous[1]) > 0.001,
+            },
+            visual_light,
+        );
         if debug && (debug_collision || debug_fov || debug_light) {
             for y in miny..maxy {
                 for x in minx..maxx {
@@ -563,6 +613,16 @@ async fn main() {
                     let mut tint = shade(WHITE, visual_light(x, y), state == Discovery::Explored);
                     let distance =
                         (x as f32 + 0.5 - game.player.x).hypot(y as f32 + 0.5 - game.player.y);
+                    if matches!(layer, art_renderer::RenderLayer::Canopy)
+                        && animation
+                        && state == Discovery::Visible
+                    {
+                        let breeze =
+                            1.0 + 0.025 * resinal::ambient::wind([x as f32, y as f32], time);
+                        tint.r *= breeze;
+                        tint.g *= breeze;
+                        tint.b *= breeze;
+                    }
                     if matches!(layer, art_renderer::RenderLayer::Canopy) && distance < 2.0 {
                         tint.a = 0.25 + distance * 0.3;
                     }
@@ -603,7 +663,7 @@ async fn main() {
             15,
             color(129, 139, 119),
         );
-        if debug {
+        if debug && capture_dir.is_none() {
             let lines = format!(
                 "FPS {}  {:.2} ms\nPlayer {:.2}, {:.2}\nCamera {:.2}, {:.2}\nVisible tiles {}  FOV updates {}  Lights {}  Rain {}\nArt chunks {}  Cache misses {}",
                 get_fps(),
@@ -685,23 +745,38 @@ async fn main() {
         if capture_dir.is_some() {
             if inspection_frame >= 30 {
                 frame_samples.push(frame_dt * 1000.0);
+                cpu_samples.push(frame_started.elapsed().as_secs_f32() * 1000.0);
             }
             inspection_frame += 1;
+            if args.iter().any(|s| s == "--walk") && inspection_frame.is_multiple_of(30) {
+                if let Some(dir) = capture_dir {
+                    let mode = if debug_full { "full" } else { "lantern" };
+                    get_screen_data()
+                        .export_png(&format!("{dir}/walk-{}-{mode}.png", inspection_frame / 30));
+                }
+            }
             if inspection_frame == 120 {
                 let mode = if debug_full { "full" } else { "lantern" };
-                let name = inspect.map_or(LOCATIONS[inspect_index].0, String::as_str);
+                let name = if tour {
+                    LOCATIONS[inspect_index].0
+                } else {
+                    inspect.map_or("spawn", String::as_str)
+                };
                 if let Some(dir) = capture_dir {
                     get_screen_data().export_png(&format!("{dir}/{name}-{mode}.png"));
                 }
                 frame_samples.sort_by(f32::total_cmp);
+                cpu_samples.sort_by(f32::total_cmp);
                 let mean = frame_samples.iter().sum::<f32>() / frame_samples.len() as f32;
                 println!("INSPECT {name} {mode}: {} frames mean {:.2} ms p95 {:.2} ms; cache chunks {} misses {}",frame_samples.len(),mean,frame_samples[frame_samples.len()*95/100],artwork.cached_chunks(),artwork.misses());
+                println!("CPU p95 {:.3} ms (input/simulation/render submission; excludes swap and readback)",cpu_samples[cpu_samples.len()*95/100]);
                 if !tour || inspect_index + 1 == LOCATIONS.len() {
                     break;
                 }
                 inspect_index += 1;
                 inspection_frame = 0;
                 frame_samples.clear();
+                cpu_samples.clear();
                 let p = LOCATIONS[inspect_index].1;
                 game.player.x = p[0];
                 game.player.y = p[1];

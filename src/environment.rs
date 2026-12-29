@@ -405,7 +405,14 @@ impl AssetId {
             id: self,
             size,
             footprint,
-            anchor: [size[0] as f32 * 0.5, size[1] as f32 - 0.1],
+            anchor: if decorative {
+                [size[0] as f32 * 0.5, size[1] as f32 - 0.1]
+            } else {
+                [
+                    footprint[0] as f32 + footprint[2] as f32 * 0.5,
+                    (footprint[1] + footprint[3]) as f32 - 0.1,
+                ]
+            },
             height: if decorative {
                 0.0
             } else {
@@ -611,7 +618,12 @@ fn asset_glyph(p: &Placement, d: AssetDef, xy: [i32; 2], layer: Layer) -> Option
             });
     }
     let [mut x, y] = xy;
-    if p.variant % 2 == 1 && !matches!(p.id, AssetId::Sign | AssetId::Bed | AssetId::Shelf) {
+    if p.variant % 2 == 1
+        && !matches!(
+            p.id,
+            AssetId::Sign | AssetId::Bed | AssetId::Shelf | AssetId::DeadTree
+        )
+    {
         x = d.size[0] * 8 - 1 - x;
     }
     let h = hash(x, y, p.variant as u32);
@@ -774,6 +786,42 @@ mod tests {
                 "{id:?}"
             );
         }
+    }
+    #[test]
+    fn placement_coordinates_and_density_share_the_same_asset_origin() {
+        let w=World::load(r#"{"width":6,"height":6,"spawn":[0.5,0.5],"rows":["gggggg","gggggg","gggggg","gggggg","gggggg","gggggg"],"assets":[{"id":"bed","at":[2,2]}]}"#).unwrap();
+        let e = Environment::new(&w);
+        let p = &w.assets[0];
+        let d = p.id.definition();
+        for density in [Density::Four, Density::Eight] {
+            let n = density.cells();
+            for y in 0..d.size[1] * n {
+                for x in 0..d.size[0] * n {
+                    assert_eq!(
+                        e.sample([2 * n + x, 2 * n + y], density, Layer::Body),
+                        asset_glyph(p, d, [x * 8 / n, y * 8 / n], Layer::Body)
+                    );
+                }
+            }
+        }
+        assert!(!w.walkable(2, 2));
+        assert!(w.walkable(4, 2));
+    }
+    #[test]
+    fn cabin_roof_tracks_room_occupancy_and_stays_world_anchored() {
+        let w = World::load(include_str!("../assets/map.json")).unwrap();
+        let e = Environment::new(&w);
+        assert_eq!(e.cabins.len(), 2);
+        let c = e.cabins[0];
+        assert_eq!(c.bounds, [60, 34, 72, 43]);
+        assert!(c.contains([65.5, 40.5]));
+        assert!(c.contains([65.5, 42.5]));
+        assert!(!c.contains([65.5, 43.5]));
+        assert_eq!(
+            c.roof([65 * 8, 36 * 8], Density::Eight),
+            c.roof([65 * 8, 36 * 8], Density::Eight)
+        );
+        assert!(c.roof([59 * 8, 36 * 8], Density::Eight).is_none());
     }
     #[test]
     fn indexed_world_art_is_stable_and_aligned() {
