@@ -44,3 +44,15 @@ Run `cargo run --release -- --showcase --inspect forest --full-light`. With F3 e
 - `593633a` fix: preserve discovered environmental silhouettes with shared asset textures
 
 A separate documentation commit records the final guide, screenshots and measurements. The original project history remains intact.
+
+## Phase 2.6 foundation (incomplete)
+
+`character` adds renderer-independent per-entity presentation state, eight-way facing,
+idle/walk transitions, distance-based animation phase and foot-contact events,
+teleport suppression and deterministic world-contact ordering keys. This module is
+not yet integrated into gameplay rendering or audio. The existing environment and
+simulation remain unchanged. Formatting, strict Clippy, all 40 tests and the release
+build pass. Character artwork, gameplay integration, responsive movement refinement,
+reactive vegetation, water interaction, comprehensive sorting, graphical validation
+and new performance measurements remain outstanding. No technical blocker has been
+established; Phase 2.6 must not be considered complete.

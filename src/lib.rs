@@ -18,3 +18,5 @@ pub mod pacing;
 pub mod art_cache;
 
 pub mod ambient;
+
+pub mod character;
