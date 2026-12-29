@@ -28,77 +28,6 @@ fn color(r: u8, g: u8, b: u8) -> Color {
 fn hash(x: i32, y: i32) -> u32 {
     (x as u32).wrapping_mul(0x8da6b343) ^ (y as u32).wrapping_mul(0xd8163841)
 }
-fn appearance(t: Terrain, x: i32, y: i32, time: f64) -> (char, Color, Color) {
-    let h = hash(x, y);
-    let pick = |s: &[u8], index: usize| s[index % s.len()] as char;
-    match t {
-        Terrain::Grass => {
-            let sway = if h.is_multiple_of(13) {
-                (time / 2.4 + (h % 7) as f64).floor() as usize
-            } else {
-                0
-            };
-            (
-                pick(b",.';:|/\\", h as usize + sway),
-                color(57 + (h % 15) as u8, 76 + (h % 20) as u8, 48),
-                color(19, 29 + (h % 5) as u8, 22),
-            )
-        }
-        Terrain::Path => (
-            pick(b".,'`:;-", h as usize),
-            color(113 + (h % 19) as u8, 94, 70),
-            color(48 + (h % 7) as u8, 40, 31),
-        ),
-        Terrain::Water => (
-            pick(b"~--.", h as usize),
-            color(87, 111 + (h % 15) as u8, 116),
-            color(25, 42, 48),
-        ),
-        Terrain::Tree => (
-            pick(b"&%Y*", h as usize),
-            color(54 + (h % 18) as u8, 77 + (h % 24) as u8, 51),
-            color(14, 25, 18),
-        ),
-        Terrain::Rock => (
-            pick(b"%#*", h as usize),
-            color(110, 112, 100),
-            color(37, 41, 35),
-        ),
-        Terrain::Fence => (
-            pick(b"|=|+", h as usize),
-            color(140, 113, 78),
-            color(38, 34, 27),
-        ),
-        Terrain::Wall => (
-            if y == 34 && (x == 62 || x == 69) {
-                '='
-            } else {
-                pick(b"#%|", h as usize)
-            },
-            color(126, 102, 73),
-            color(42, 32, 26),
-        ),
-        Terrain::Floor => (
-            match (x, y) {
-                (62, 35) | (63, 35) => '=', // bed
-                (67, 37) => 'T',            // table
-                (68, 38) => 'h',            // chair
-                (69, 35) | (70, 35) => 'E', // shelves
-                (65, 38) => '*',            // lamp
-                (62, 40) => 'o',            // keepsake
-                _ => {
-                    if y % 2 == 0 {
-                        '-'
-                    } else {
-                        '.'
-                    }
-                }
-            },
-            color(110, 90, 65),
-            color(38, 32, 26),
-        ),
-    }
-}
 fn shade(c: Color, light: f32, remembered: bool) -> Color {
     if remembered {
         let grey = (c.r + c.g + c.b) / 3.0;
@@ -134,7 +63,7 @@ async fn main() {
     };
     let world = World::load(map).expect("embedded map must be valid");
     let mut game = Game::new(world);
-    let mut artwork = art_renderer::ArtRenderer::new(Density::Eight);
+    let mut artwork = art_renderer::ArtRenderer::new(&game.world, Density::Eight);
     let mut camera = Camera::new(game.player.x, game.player.y);
     let mut vision = Vision::new(&game.world);
     let mut perception = Perception::new(&game.world);
@@ -171,8 +100,8 @@ async fn main() {
     let mut lighting_low = false;
     let mut animation = true;
     let mut paused = false;
-    let mut debug = false;
-    let mut debug_full = false;
+    let mut debug = std::env::args().any(|s| s == "--full-light");
+    let mut debug_full = debug;
     let mut debug_collision = false;
     let mut debug_fov = false;
     let mut debug_light = false;
@@ -378,10 +307,13 @@ async fn main() {
         artwork.prepare(&game.world, [minx, miny, maxx, maxy]);
         clear_background(color(2, 4, 3));
         let mut visible = 0;
-        // Backgrounds and glyphs are separate layers; Macroquad batches consecutive draw calls.
-        for y in miny..maxy {
-            for x in minx..maxx {
-                if let Some(t) = game.world.tile(x, y) {
+        // Static artwork is shared by normal play and showcase inspection.
+        for layer in [
+            art_renderer::RenderLayer::Ground,
+            art_renderer::RenderLayer::Body,
+        ] {
+            for y in miny..maxy {
+                for x in minx..maxx {
                     let state = if debug && debug_full {
                         Discovery::Visible
                     } else {
@@ -390,195 +322,20 @@ async fn main() {
                     if state == Discovery::Unexplored {
                         continue;
                     }
-                    if !matches!(t, Terrain::Floor | Terrain::Wall) {
-                        let light = visual_light(x, y);
-                        artwork.draw(
-                            [x, y],
-                            [
-                                origin[0] + x as f32 * cell[0],
-                                origin[1] + y as f32 * cell[1],
-                            ],
-                            cell,
-                            shade(WHITE, light, state == Discovery::Explored),
-                        );
-                        visible += 1;
-                        continue;
-                    }
-                    let (_, _, bg) = appearance(
-                        t,
-                        x,
-                        y,
-                        if state == Discovery::Visible && animation {
-                            time
-                        } else {
-                            0.0
-                        },
+                    let tint = shade(WHITE, visual_light(x, y), state == Discovery::Explored);
+                    artwork.draw(
+                        [x, y],
+                        [
+                            origin[0] + x as f32 * cell[0],
+                            origin[1] + y as f32 * cell[1],
+                        ],
+                        cell,
+                        tint,
+                        layer,
+                        0.0,
                     );
-                    let divisions = if state == Discovery::Visible && !lighting_low {
-                        2
-                    } else {
-                        1
-                    };
-                    for sy in 0..divisions {
-                        for sx in 0..divisions {
-                            let light = if divisions == 2 && !(debug && debug_full) {
-                                let point = [
-                                    x as f32 + (sx as f32 + 0.5) / 2.0,
-                                    y as f32 + (sy as f32 + 0.5) / 2.0,
-                                ];
-                                let cabin_light = if cabin_vision.state(x, y) == Discovery::Visible
-                                {
-                                    cabin.strength(point)
-                                } else {
-                                    0.0
-                                };
-                                (lantern.strength(point) + cabin_light).min(1.0)
-                            } else {
-                                visual_light(x, y)
-                            };
-                            let tint = shade(bg, light, state == Discovery::Explored);
-                            draw_rectangle(
-                                origin[0] + (x as f32 + sx as f32 / divisions as f32) * cell[0],
-                                origin[1] + (y as f32 + sy as f32 / divisions as f32) * cell[1],
-                                cell[0] / divisions as f32 + 0.5,
-                                cell[1] / divisions as f32 + 0.5,
-                                tint,
-                            );
-                        }
-                    }
-                    visible += 1;
-                }
-            }
-        }
-        for y in miny..maxy {
-            for x in minx..maxx {
-                if let Some(t) = game.world.tile(x, y) {
-                    let state = if debug && debug_full {
-                        Discovery::Visible
-                    } else {
-                        perception.state(x, y)
-                    };
-                    if state == Discovery::Unexplored {
-                        continue;
-                    }
-                    if matches!(t, Terrain::Floor | Terrain::Wall) {
-                        let (ch, fg, _) = appearance(
-                            t,
-                            x,
-                            y,
-                            if state == Discovery::Visible && animation {
-                                time
-                            } else {
-                                0.0
-                            },
-                        );
-                        let fg = shade(fg, visual_light(x, y), state == Discovery::Explored);
-                        let mut buf = [0; 4];
-                        text(
-                            ch.encode_utf8(&mut buf),
-                            origin[0] + x as f32 * cell[0] + 1.0,
-                            origin[1] + (y + 1) as f32 * cell[1] - 3.0,
-                            (cell[1] * 0.83) as u16,
-                            fg,
-                        );
-                        // Secondary glyphs live inside the logical cell, preserving the visibility mask.
-                        let detail = match t {
-                            Terrain::Grass => {
-                                if hash(x, y).is_multiple_of(3) {
-                                    "\\"
-                                } else {
-                                    "."
-                                }
-                            }
-                            Terrain::Path => {
-                                if hash(x, y).is_multiple_of(4) {
-                                    ","
-                                } else {
-                                    "."
-                                }
-                            }
-                            Terrain::Water => "~",
-                            Terrain::Tree => "Y",
-                            Terrain::Rock => ".",
-                            Terrain::Fence => "-",
-                            Terrain::Wall => {
-                                if hash(x, y).is_multiple_of(3) {
-                                    "."
-                                } else {
-                                    "-"
-                                }
-                            }
-                            Terrain::Floor => "-",
-                        };
-                        text(
-                            detail,
-                            origin[0] + (x as f32 + 0.53) * cell[0],
-                            origin[1] + (y as f32 + 0.72) * cell[1],
-                            (cell[1] * 0.48) as u16,
-                            fg,
-                        );
-                        if t == Terrain::Tree {
-                            text(
-                                "|",
-                                origin[0] + (x as f32 + 0.42) * cell[0],
-                                origin[1] + (y as f32 + 0.98) * cell[1],
-                                (cell[1] * 0.45) as u16,
-                                shade(
-                                    color(123, 96, 67),
-                                    visual_light(x, y),
-                                    state == Discovery::Explored,
-                                ),
-                            );
-                        }
-                    }
-                    if animation && state == Discovery::Visible && t == Terrain::Water {
-                        let h = hash(x, y);
-                        let near = (game.player.x - x as f32 - 0.5)
-                            .hypot(game.player.y - y as f32 - 0.5)
-                            < 2.5;
-                        let moving = (game.player.x - previous[0])
-                            .hypot(game.player.y - previous[1])
-                            > 0.001;
-                        let ripple = (weather.rain
-                            && ((time * 1.1 + (h % 17) as f64).floor() as u32)
-                                .wrapping_add(h)
-                                .is_multiple_of(13))
-                            || (near && moving);
-                        if ripple {
-                            text(
-                                "~",
-                                origin[0] + x as f32 * cell[0] + 4.0,
-                                origin[1] + (y + 1) as f32 * cell[1] - 1.0,
-                                10,
-                                shade(color(110, 137, 140), illumination(x, y), false),
-                            );
-                        }
-                    }
-                    if animation
-                        && state == Discovery::Visible
-                        && (t == Terrain::Tree
-                            || (t == Terrain::Grass && hash(x, y).is_multiple_of(7)))
-                    {
-                        let sway = (time as f32 * 0.7 + (hash(x, y) % 9) as f32).sin();
-                        let near = (game.player.x - x as f32 - 0.5)
-                            .hypot(game.player.y - y as f32 - 0.5)
-                            < 1.7;
-                        let offset = if near
-                            && (game.player.x - previous[0]).abs()
-                                + (game.player.y - previous[1]).abs()
-                                > 0.001
-                        {
-                            1.5
-                        } else {
-                            sway
-                        };
-                        text(
-                            if t == Terrain::Tree { "^" } else { "'" },
-                            origin[0] + x as f32 * cell[0] + 5.0 + offset,
-                            origin[1] + (y + 1) as f32 * cell[1] - 6.0,
-                            10,
-                            shade(color(70, 95, 60), illumination(x, y), false),
-                        );
+                    if matches!(layer, art_renderer::RenderLayer::Ground) {
+                        visible += 1;
                     }
                 }
             }
@@ -590,7 +347,7 @@ async fn main() {
                         origin[0] + x as f32 * cell[0],
                         origin[1] + y as f32 * cell[1],
                     ];
-                    if debug_collision && game.world.tile(x, y).is_some_and(|t| !t.walkable()) {
+                    if debug_collision && !game.world.walkable(x, y) {
                         draw_rectangle_lines(
                             p[0],
                             p[1],
@@ -734,22 +491,51 @@ async fn main() {
                 color(80, 75, 64)
             },
         );
-        // A nearby visible tree to the south overlaps only the lower edge of the player.
-        let player_tile = [game.player.x.floor() as i32, game.player.y.floor() as i32];
-        let tree_y = player_tile[1] + 1;
-        for tree_x in player_tile[0] - 1..=player_tile[0] + 1 {
-            if game.world.tile(tree_x, tree_y) == Some(Terrain::Tree)
-                && perception.state(tree_x, tree_y) == Discovery::Visible
-                && perception.state(player_tile[0], player_tile[1]) == Discovery::Visible
-                && (tree_x as f32 + 0.5 - game.player.x).abs() < 0.9
-            {
-                text(
-                    "^",
-                    p[0] + 1.0 * zoom,
-                    p[1] + 10.0 * zoom,
-                    (9.0 * zoom) as u16,
-                    shade(color(64, 95, 52), visual_light(tree_x, tree_y), false),
-                );
+        // Elevated foliage is separate from ground/body layers. Near-player transparency
+        // keeps the existing character readable pending Phase 2.6 contact-depth sorting.
+        for layer in [
+            art_renderer::RenderLayer::Canopy,
+            art_renderer::RenderLayer::Roof,
+        ] {
+            for y in miny..maxy {
+                for x in minx..maxx {
+                    let state = if debug && debug_full {
+                        Discovery::Visible
+                    } else {
+                        perception.state(x, y)
+                    };
+                    if state == Discovery::Unexplored {
+                        continue;
+                    }
+                    if matches!(layer, art_renderer::RenderLayer::Roof)
+                        && artwork.environment.cabins.iter().any(|c| {
+                            c.contains([game.player.x, game.player.y])
+                                && x >= c.bounds[0]
+                                && x < c.bounds[2]
+                                && y >= c.bounds[1]
+                                && y < c.bounds[3]
+                        })
+                    {
+                        continue;
+                    }
+                    let mut tint = shade(WHITE, visual_light(x, y), state == Discovery::Explored);
+                    let distance =
+                        (x as f32 + 0.5 - game.player.x).hypot(y as f32 + 0.5 - game.player.y);
+                    if matches!(layer, art_renderer::RenderLayer::Canopy) && distance < 2.0 {
+                        tint.a = 0.25 + distance * 0.3;
+                    }
+                    artwork.draw(
+                        [x, y],
+                        [
+                            origin[0] + x as f32 * cell[0],
+                            origin[1] + y as f32 * cell[1],
+                        ],
+                        cell,
+                        tint,
+                        layer,
+                        0.0,
+                    );
+                }
             }
         }
         draw_rectangle(14.0, 14.0, 280.0, 52.0, Color::from_rgba(10, 15, 13, 195));
@@ -777,14 +563,14 @@ async fn main() {
         );
         if debug {
             let lines = format!(
-                "FPS {}  {:.2} ms\nPlayer {:.2}, {:.2}\nCamera {:.2}, {:.2}\nVisible tiles {}  FOV updates {}  Lights {}  Rain {}",
+                "FPS {}  {:.2} ms\nPlayer {:.2}, {:.2}\nCamera {:.2}, {:.2}\nVisible tiles {}  FOV updates {}  Lights {}  Rain {}\nArt chunks {}  Cache misses {}",
                 get_fps(),
                 frame_dt * 1000.0,
                 game.player.x,
                 game.player.y,
                 camera.x,
                 camera.y,
-                visible, vision.calculations, if lantern.enabled { 2 } else { 1 }, rain_count
+                visible, vision.calculations, if lantern.enabled { 2 } else { 1 }, rain_count, artwork.cached_chunks(), artwork.misses
             );
             draw_rectangle(14.0, 72.0, 480.0, 120.0, Color::from_rgba(0, 0, 0, 190));
             text(

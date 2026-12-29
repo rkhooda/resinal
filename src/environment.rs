@@ -50,6 +50,7 @@ pub struct Placement {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Layer {
     Detail,
+    Shadow,
     Body,
     Canopy,
 }
@@ -430,9 +431,90 @@ pub fn hash(x: i32, y: i32, seed: u32) -> u32 {
     h = h.wrapping_mul(0x846c_a68b);
     h ^ (h >> 16)
 }
+/// Inferred from connected floor regions, including their entrance cells.
+#[derive(Clone, Copy, Debug)]
+pub struct Cabin {
+    pub bounds: [i32; 4],
+}
+impl Cabin {
+    pub fn contains(&self, p: [f32; 2]) -> bool {
+        p[0] >= (self.bounds[0] + 1) as f32
+            && p[0] < (self.bounds[2] - 1) as f32
+            && p[1] >= (self.bounds[1] + 1) as f32
+            && p[1] < self.bounds[3] as f32
+    }
+    pub fn roof(&self, p: [i32; 2], density: Density) -> Option<Glyph> {
+        let n = density.cells();
+        let x = p[0] as f32 / n as f32;
+        let y = p[1] as f32 / n as f32;
+        let [left, top, right, bottom] = self.bounds;
+        if x < left as f32 || x >= right as f32 || y < top as f32 || y >= (bottom - 1) as f32 {
+            return None;
+        }
+        let fy = (y - top as f32) / (bottom - top - 1) as f32;
+        let ridge = (fy - 0.48).abs() < 0.035;
+        let symbol = if ridge {
+            b'='
+        } else if p[1].rem_euclid(n / 2) == 0 {
+            b'_'
+        } else if fy < 0.48 {
+            b'/'
+        } else {
+            b'\\'
+        };
+        let grain = (hash(p[0], p[1], 17) % 15) as u8;
+        Some(Glyph {
+            symbol,
+            color: if ridge {
+                [143, 118, 77]
+            } else if fy < 0.48 {
+                [85 + grain, 86 + grain, 61]
+            } else {
+                [51 + grain, 61 + grain, 49]
+            },
+        })
+    }
+}
+fn cabins(world: &World) -> Vec<Cabin> {
+    let mut seen = vec![false; world.width * world.height];
+    let mut result = Vec::new();
+    for y in 0..world.height as i32 {
+        for x in 0..world.width as i32 {
+            if world.tile(x, y) != Some(Terrain::Floor)
+                || seen[y as usize * world.width + x as usize]
+            {
+                continue;
+            }
+            let mut pending = vec![[x, y]];
+            let mut bounds = [x, y, x + 1, y + 1];
+            while let Some([x, y]) = pending.pop() {
+                if world.tile(x, y) != Some(Terrain::Floor) {
+                    continue;
+                }
+                let i = y as usize * world.width + x as usize;
+                if seen[i] {
+                    continue;
+                }
+                seen[i] = true;
+                bounds[0] = bounds[0].min(x);
+                bounds[1] = bounds[1].min(y);
+                bounds[2] = bounds[2].max(x + 1);
+                bounds[3] = bounds[3].max(y + 1);
+                pending.extend([[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]);
+            }
+            bounds[0] -= 1;
+            bounds[1] -= 1;
+            bounds[2] += 1;
+            result.push(Cabin { bounds });
+        }
+    }
+    result
+}
+
 /// Indexed once at load; sampling touches only assets whose bounds cover the tile.
 pub struct Environment {
     pub placements: Vec<Placement>,
+    pub cabins: Vec<Cabin>,
     width: usize,
     index: Vec<Vec<usize>>,
 }
@@ -486,6 +568,7 @@ impl Environment {
         }
         Self {
             placements,
+            cabins: cabins(world),
             width: world.width,
             index,
         }
@@ -515,6 +598,18 @@ impl Environment {
     }
 }
 fn asset_glyph(p: &Placement, d: AssetDef, xy: [i32; 2], layer: Layer) -> Option<Glyph> {
+    if layer == Layer::Shadow {
+        let fx = (xy[0] as f32 + 0.5) / 8.0;
+        let fy = (xy[1] as f32 + 0.5) / 8.0;
+        let cx = d.anchor[0];
+        let cy = d.anchor[1] - 0.1;
+        let rx = (d.size[0] as f32 * 0.4).max(0.35);
+        return (d.height > 0.0 && ((fx - cx) / rx).powi(2) + ((fy - cy) / 0.23).powi(2) < 1.0)
+            .then_some(Glyph {
+                symbol: b'.',
+                color: [15, 22, 16],
+            });
+    }
     let [mut x, y] = xy;
     if p.variant % 2 == 1 && !matches!(p.id, AssetId::Sign | AssetId::Bed | AssetId::Shelf) {
         x = d.size[0] * 8 - 1 - x;

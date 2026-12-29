@@ -1,6 +1,8 @@
-//! Deterministic, renderer-independent micro-glyph artwork.
-use crate::world::{Terrain, World};
-
+//! Deterministic world-space materials. Cosmetic transitions never alter collision.
+use crate::{
+    environment::hash,
+    world::{Terrain, World},
+};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Density {
     Four,
@@ -25,7 +27,20 @@ pub struct Sample {
     pub ground: Glyph,
     pub object: Option<Glyph>,
 }
-/// Converts global micro-cell coordinates, including negative positions, to tile and local coordinates.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Material {
+    ForestSoil,
+    DryDirt,
+    WetMud,
+    Grass,
+    Moss,
+    Gravel,
+    Stone,
+    ShallowWater,
+    DeepWater,
+    Wood,
+    Wall,
+}
 pub fn micro_to_tile(p: [i32; 2], density: Density) -> ([i32; 2], [i32; 2]) {
     let n = density.cells();
     (
@@ -33,139 +48,143 @@ pub fn micro_to_tile(p: [i32; 2], density: Density) -> ([i32; 2], [i32; 2]) {
         [p[0].rem_euclid(n), p[1].rem_euclid(n)],
     )
 }
-fn hash(x: i32, y: i32, seed: u32) -> u32 {
-    let mut h = (x as u32).wrapping_mul(0x8da6_b343) ^ (y as u32).wrapping_mul(0xd816_3841) ^ seed;
-    h ^= h >> 16;
-    h = h.wrapping_mul(0x7feb_352d);
-    h ^= h >> 15;
-    h = h.wrapping_mul(0x846c_a68b);
-    h ^ (h >> 16)
+pub fn neighbors(world: &World, tile: [i32; 2], terrain: Terrain, radius: i32) -> usize {
+    let mut count = 0;
+    for y in tile[1] - radius..=tile[1] + radius {
+        for x in tile[0] - radius..=tile[0] + radius {
+            if world.tile(x, y) == Some(terrain) {
+                count += 1;
+            }
+        }
+    }
+    count
 }
-fn glyph(chars: &[u8], color: [u8; 3], h: u32) -> Glyph {
-    Glyph {
-        symbol: chars[h as usize % chars.len()],
-        color,
+/// Smooth low-frequency world-space warp followed by neighbour-informed material choice.
+/// Floors/walls are never warped, so cabin structure stays precisely aligned.
+pub fn material_at(world: &World, p: [f32; 2]) -> Material {
+    let original = world.tile(p[0].floor() as i32, p[1].floor() as i32);
+    if original == Some(Terrain::Floor) {
+        return Material::Wood;
+    }
+    if original == Some(Terrain::Wall) {
+        return Material::Wall;
+    }
+    let q = [
+        p[0] + 0.23 * (p[1] * 2.2 + p[0] * 0.8).sin(),
+        p[1] + 0.23 * (p[0] * 2.1 - p[1] * 0.7).sin(),
+    ];
+    let tile = [q[0].floor() as i32, q[1].floor() as i32];
+    let h = hash(tile[0].div_euclid(3), tile[1].div_euclid(3), 37);
+    let water = neighbors(world, tile, Terrain::Water, 1);
+    match world.tile(tile[0], tile[1]).unwrap_or(Terrain::Grass) {
+        Terrain::Water => {
+            if water < 9 || neighbors(world, tile, Terrain::Water, 2) < 23 {
+                Material::ShallowWater
+            } else {
+                Material::DeepWater
+            }
+        }
+        Terrain::Path => {
+            if water > 0 {
+                Material::WetMud
+            } else if h.is_multiple_of(5) {
+                Material::Gravel
+            } else {
+                Material::DryDirt
+            }
+        }
+        Terrain::Rock => Material::Moss,
+        Terrain::Tree => Material::ForestSoil,
+        Terrain::Grass | Terrain::Fence => {
+            if water > 0 {
+                Material::WetMud
+            } else if neighbors(world, tile, Terrain::Rock, 1) > 0 || h % 9 < 2 {
+                Material::Moss
+            } else if neighbors(world, tile, Terrain::Tree, 2) > 6 {
+                Material::ForestSoil
+            } else {
+                Material::Grass
+            }
+        }
+        Terrain::Floor => Material::Wood,
+        Terrain::Wall => Material::Wall,
     }
 }
-/// Samples original ground and object templates. Nearby terrain is sampled with a small,
-/// world-anchored warp to soften material boundaries without changing collision.
 pub fn sample(world: &World, p: [i32; 2], density: Density) -> Sample {
     let n = density.cells();
     let (tile, local) = micro_to_tile(p, density);
-    let warp = |x, y, seed| (hash(x / 3, y / 3, seed) % 5) as i32 - 2;
-    let warped = [
-        p[0] + warp(p[0], p[1], 19) * n / 8,
-        p[1] + warp(p[0], p[1], 53) * n / 8,
+    let q = [
+        (p[0] as f32 + 0.5) / n as f32,
+        (p[1] as f32 + 0.5) / n as f32,
     ];
-    let material_tile = micro_to_tile(warped, density).0;
-    let material = world
-        .tile(material_tile[0], material_tile[1])
-        .unwrap_or(Terrain::Grass);
-    let original = world.tile(tile[0], tile[1]).unwrap_or(Terrain::Grass);
-    let h = hash(p[0], p[1], 3);
-    let cluster = hash(p[0].div_euclid(n * 2), p[1].div_euclid(n * 2), 91) % 100;
-    let (bg, ground) = match material {
-        Terrain::Grass | Terrain::Tree | Terrain::Rock => {
-            let lush = cluster < 48;
-            (
-                [19 + (h % 5) as u8, 30 + (h % 7) as u8, 19 + (h % 4) as u8],
-                glyph(
-                    if lush { b",;'/\\|:.." } else { b"...,'`/" },
-                    if lush { [74, 105, 54] } else { [58, 79, 45] },
-                    h,
-                ),
-            )
-        }
-        Terrain::Path => (
-            [48 + (h % 8) as u8, 39 + (h % 6) as u8, 28 + (h % 4) as u8],
-            glyph(b"..,;:'-", [128, 108, 76], h),
+    // Canonical coordinates keep motifs aligned when inspection density changes.
+    let h = hash((q[0] * 8.0) as i32, (q[1] * 8.0) as i32, 3);
+    let m = material_at(world, q);
+    let (base, ink, chars): ([u8; 3], [u8; 3], &[u8]) = match m {
+        Material::ForestSoil => ([30, 30, 20], [72, 67, 43], b"..,`':;"),
+        Material::DryDirt => ([68, 54, 36], [126, 105, 72], b"..,..,:'"),
+        Material::WetMud => ([39, 42, 32], [82, 88, 66], b".._-,:."),
+        Material::Grass => ([27, 40, 24], [72, 100, 48], b".,'`,;/|"),
+        Material::Moss => ([31, 43, 27], [86, 110, 54], b".,:;:.,'"),
+        Material::Gravel => ([56, 55, 44], [125, 123, 103], b".:+.,:o"),
+        Material::Stone => ([61, 67, 60], [125, 136, 119], b".%#:+."),
+        Material::ShallowWater => ([31, 62, 60], [76, 113, 99], b".._--~.."),
+        Material::DeepWater => ([19, 39, 46], [52, 78, 86], b"..__--.."),
+        Material::Wood => (
+            [66, 45, 30],
+            [121, 87, 51],
+            if p[1].rem_euclid(n / 2) == 0 {
+                b"--------"
+            } else {
+                b"..:..,'-"
+            },
         ),
-        Terrain::Water => (
-            [20 + (h % 4) as u8, 40 + (h % 7) as u8, 43 + (h % 6) as u8],
-            glyph(b"..-~__", [72, 112, 111], h),
+        Material::Wall => (
+            [69, 46, 29],
+            [142, 107, 63],
+            if local[0] == 0 || local[0] == n - 1 {
+                b"||||"
+            } else if p[1] % 3 == 0 {
+                b"===="
+            } else {
+                b"--:--"
+            },
         ),
-        Terrain::Floor => (
-            [46 + (h % 4) as u8, 34 + (h % 4) as u8, 25],
-            glyph(
-                if p[1] % (n * 2) == 0 {
-                    b"----="
-                } else {
-                    b"...'-"
-                },
-                [110, 82, 55],
-                h,
-            ),
-        ),
-        Terrain::Wall => ([38, 29, 22], glyph(b"|#=-", [106, 80, 55], h)),
-        Terrain::Fence => ([29, 31, 21], glyph(b".|-", [107, 85, 56], h)),
     };
-    // A tree's canopy extends into neighbouring ground cells; its anchor and
-    // collision remain at the original logical tile.
-    let fx = (local[0] as f32 + 0.5) / n as f32;
-    let fy = (local[1] as f32 + 0.5) / n as f32;
-    let mut object = None;
-    if matches!(original, Terrain::Grass | Terrain::Tree | Terrain::Path) {
-        'trees: for ty in tile[1]..=tile[1] + 1 {
-            for tx in tile[0] - 1..=tile[0] + 1 {
-                if world.tile(tx, ty) != Some(Terrain::Tree) {
-                    continue;
-                }
-                let dx = tile[0] as f32 + fx - (tx as f32 + 0.5);
-                let dy = tile[1] as f32 + fy - (ty as f32 + 0.18);
-                let canopy = (dx / 0.75).powi(2) + (dy / 0.52).powi(2);
-                if canopy < 0.88 + (hash(p[0] / 2, p[1] / 2, 77) % 22) as f32 / 100.0 {
-                    let c = if dy < -0.1 {
-                        [91, 124, 67]
-                    } else if dx > 0.15 {
-                        [49, 78, 43]
-                    } else {
-                        [66, 99, 50]
-                    };
-                    object = Some(glyph(b"%&*#;:+", c, h));
-                    break 'trees;
-                }
-                if dx.abs() < 0.14 && dy > 0.25 && dy < 0.76 {
-                    object = Some(glyph(b"|/\\", [128, 95, 60], h));
-                    break 'trees;
-                }
-            }
-        }
+    let mut background = base;
+    let mut color = ink;
+    // Broad directional streaks and restrained grain, rather than uniform random noise.
+    let broad = (q[0] * 1.8 + q[1] * 0.7).sin() * 3.0;
+    for c in &mut background {
+        *c = (*c as f32 + broad + (h % 5) as f32 - 2.0).clamp(0.0, 255.0) as u8;
     }
-    if object.is_none() {
-        object = match original {
-            Terrain::Rock => {
-                let shape = ((fx - 0.5) / 0.43).powi(2) + ((fy - 0.58) / 0.3).powi(2) < 1.0;
-                shape.then(|| {
-                    glyph(
-                        b"%#:.+",
-                        if fy < 0.5 {
-                            [136, 139, 118]
-                        } else {
-                            [83, 96, 77]
-                        },
-                        h,
-                    )
-                })
-            }
-            Terrain::Fence => ((fx - 0.5).abs() < 0.14 || (fy - 0.5).abs() < 0.1)
-                .then(|| glyph(b"|=-", [142, 111, 70], h)),
-            // Small fern motifs appear in clustered pockets of otherwise open grass.
-            Terrain::Grass if cluster < 25 && hash(tile[0], tile[1], 131).is_multiple_of(5) => {
-                let stem = (fx - 0.5).abs() < 0.09 && fy > 0.2 && fy < 0.9;
-                let frond = (fy > 0.25 && fy < 0.72)
-                    && ((fx - 0.5).abs() - (0.75 - fy) * 0.35).abs() < 0.09;
-                (stem || frond).then(|| glyph(b"/\\|", [99, 128, 70], h))
-            }
-            _ => None,
-        };
+    for c in &mut color {
+        *c = (*c as i16 + (h % 11) as i16 - 5).clamp(0, 255) as u8;
+    }
+    let symbol = chars[h as usize % chars.len()];
+    let mut object = None;
+    if m == Material::ShallowWater && h.is_multiple_of(47) {
+        object = Some(Glyph {
+            symbol: b'_',
+            color: [100, 132, 62],
+        });
+    }
+    // Shoreline reeds and leaf litter retain stable rooted positions.
+    if m == Material::WetMud
+        && world.tile(tile[0], tile[1]) != Some(Terrain::Water)
+        && h.is_multiple_of(11)
+    {
+        object = Some(Glyph {
+            symbol: b"/|\\"[(h % 3) as usize],
+            color: [116, 127, 70],
+        });
     }
     Sample {
-        background: bg,
-        ground,
+        background,
+        ground: Glyph { symbol, color },
         object,
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,11 +204,23 @@ mod tests {
                 );
             }
         }
-        let tree = (0..8)
-            .flat_map(|y| (0..8).map(move |x| [x, y]))
-            .filter(|p| sample(&w, *p, Density::Eight).object.is_some())
-            .count();
-        assert!(tree > 8);
+        let e = crate::environment::Environment::new(&w);
+        assert!((0..32).any(|y| (0..24).any(|x| e
+            .sample([x, y], Density::Eight, crate::environment::Layer::Canopy)
+            .is_some())));
         assert!(World::load(include_str!("../assets/showcase.json")).is_ok());
+    }
+    #[test]
+    fn transitions_use_neighbors_and_preserve_structure() {
+        let w = World::load(
+            r#"{"width":5,"height":3,"spawn":[0.5,1.5],"rows":["ggwww","gdwww","ggwww"]}"#,
+        )
+        .unwrap();
+        assert_eq!(material_at(&w, [1.5, 1.5]), Material::WetMud);
+        assert_eq!(material_at(&w, [2.5, 1.5]), Material::ShallowWater);
+        assert!(!w.walkable(2, 1));
+        let a = material_at(&w, [1.01, 1.1]);
+        let b = material_at(&w, [0.99, 1.1]);
+        assert_eq!(a, b);
     }
 }
