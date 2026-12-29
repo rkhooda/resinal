@@ -2,109 +2,887 @@
   "width": 100,
   "height": 100,
   "spawn": [
-    50.5,
+    49.5,
     50.5
   ],
   "rows": [
     "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
-    "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
-    "ttgtgtgggggggttggggtggggttttgttgttggtgtgttgtttgtttttttgtgtgtgtgggtggttgtgttgtttgtttttggtgtttgttttttt",
-    "ttggttgttrggtttgttggggtttgggtgtgtttttggggggttttgtgtgggttttgtttttttttgtgttgttttttgttgtttgtgggtttttgtt",
-    "tttgtgttgttgtgggttgggggtttggggtttgttggttttttttttgtdddddgttggttggtgttgtttgttgttgggttttgggtttttttggttt",
-    "ttgtgtttgtttttttggtgttttggtttgtttgtttgtrggtttttttttdddddgggtgttgttgtgtggttttgttgggggttttgtgtttggggtt",
-    "ttgtggggtggtgtgtttttttttggtgttgggggttggttgttttttttggdddddtgttttgtgttttggggttgtttgtgtgggggtttgtgttttt",
-    "tttgtgggttgggggtgttgggttgtgtgttgtttgtgttgttgtgggtgttgdddddgtttttgggggtttgttttgggtgggtgttgttggggttttt",
-    "tttttttggtgttgtgtttgttttttgggggggtgggttgtgggtgtgtttttdddddggtgtggggtttrgggttgttgttgtgtgggtgttttgtttt",
-    "ttgttgtggtggrtgttgttgggtggttggggggtttggrgtgtgttgggtttgdddddtttgttttttgggtgtttgttggttgtgtttttttggggtt",
-    "tttgtgggttttttggttgtggtttrtgtgggtgtttttgtttgggrggtttrtdddddtgtgtgttttggtttgggggttgggtgttttgtggtgtttt",
-    "tttgtgtttttgtgtttgtggtttggtttggtttgtgtgttttttttggggrgtgdddddggggggtgtttggggtggttttgtggggttgggttgtgtt",
-    "ttgggtggtgtggtgttggttgtgttggttggttggtgggggggggggrggggggdddddgtttttgttgtggggggtggttttttgggtggttgttttt",
-    "ttggggtttggtttgtgtttgtgtgtgtgttttgtttggggggggggggggggggdddddggggtggtgtgtgggttggttttgtgtggttgtttgtgtt",
-    "ttgttgttttggtgtggtggggggtttgtgtgttgggggggggggggggggggggdddddgggggggtgtttttgttgggtgtggtttttgtgtgtgttt",
-    "ttgggggtttgttttgggtgttgttgttggtggggggggggggggggggggggggdddddrggggggggttgttggtgtgtttttgtgtttgggtttttt",
-    "ttggggtttttgtggtgttgtttgtgtgttggggggggggggggggggggggrggdddddggggggggggggtggttgtgtgttggttttttttgtggtt",
-    "ttttgttggggttgttgggttttttttggggggggggggggggggggggggggggdddddgggggggggggggtgttttgtgtgttgtggttggtggttt",
-    "ttttttttgtttttgtttttggggttggggggggggggggggggggggggggggdddddggggggggggggggggggggttgttttggtttttgtttttt",
-    "ttttggtggtggttttggggggtttgggggggggggggggggggggggggggggdddddggggggggggggggggggtgggttttttggggtttttgttt",
-    "tttgttttggttgggtttttgttggggrggggggggggggggggggggggggggdddddgggggggggggggggggrtgtgtttgggggtgtgtgtggtt",
-    "ttttgggggggtgtgtggggttgggggggggggggggggggggggrgggggggdddddggggrggggggrggggggggggggttgtggttgtttttggtt",
-    "ttgttgttgtggtggttttggggggggggggggggggggggggggggggggggdddddggggggggggggggggggggggttttgggggtgtttgtgttt",
-    "ttgtggttttgttgtgttttggggggggggggggggggggggrggggggggggdddddgggggggggggggggggggggggtggttgttttttttttttt",
-    "tttttgtggtgtttgggtggggggggggggggggggggggggggggggggggdddddggggggggggggggggggggggggggtgtgtgggttgtttttt",
-    "ttggttttttttggtgggggggggggggggggggggggggggggggggggggdddddgggggggggggggggggggggggggggtggggtgtggtgtttt",
-    "ttgttttttggtgtggtgggggggggggggggggggrgggggggggggggggdddddgggggggggggggggggggggggggggtggtgggtttgttgtt",
-    "ttttttggttgttgtggggggggggggggggggggggggggggggggggggdddddggggggggggggggggggggggggggggttgttggtggtttttt",
-    "tttgtgggtttgggttggggggggggggggggggggggrggggggggggggdddddggggggggggggrggggggggggggggggttgggtgtggttgtt",
-    "tttgggtgtgggtgggggrggggggggggggggggggggggggggggggggdddddgggggggggggggggggggggggggggggggttgtgggtggttt",
-    "tttttgttgtgggtgggggggggggggggggggggggggggggggggggggdddddggggggggggggggggggggggggggggggggttggttgtgttt",
-    "ttggtgtggttggtgggggggggggggggggggggggggggggggggggggdddddgggggggggggggggggggggggggggggggggtgttggttttt",
-    "ttttttgtgttgtggggggggggggggggggggggggggggggggggrgggdddddggggggggggggggggggggggggggggggggttggttggtttt",
-    "ttggtttggtgttggggggggggggggggggggggggggggggggggggggdddddgggggggggggggrggggggggggggggggggrttttgtttttt",
-    "ttgtggttgttggggggggggggggggggggggggggggggggggggggggdddddgggg############gggggggggggggggrgtgttggttttt",
-    "ttggtgtgttggggggggggggggggggggggggggggrggggggggggggdddddgggg#..........#gggggggggggggggggtttttrgggtt",
-    "ttgttgttgttggggggggggggggggggggggggggggggggggggggggdddddgggg#..........#ggggrggggggggggggggtggtgggtt",
-    "ttttgtgtgttgggggggggggggggrggggggggggggggggggggggggdddddgggg#..........#ggggggggggggggggggttggtgtttt",
-    "ttggggtgtttggggggggggggggggggggggggggggggggggggggggdddddgggg#..........#ggrgggggggggggggggtgttggtttt",
-    "tttggttggtgggggggggggggggggggggggggggrgggggggggggggdddddgggg#..........#ggggggggggggggggggggtggtggtt",
-    "ttgggttttggggggggggggggggggggggggggggggggggggggggggdddddgggg#..........#ggggggggggggggggggggtggtgttt",
-    "ttggtttgggggggggggggggggggrggggggggggggggggggrgggggdddddgggg#..........#gggrgggggggggggggggtgttttgtt",
-    "ttgtttggtggggggggggggggggwwwwwwwwwgggggggggggggggggdddddgggg#####.######gggggggggggggggggggggttgtttt",
-    "ttgttgtgggggggggggggggggwwwwwwwwwwwggggggggggggggggdddddddddddddddggggggggggggggggggggggggggggtttgtt",
-    "ttttggtttggggggrggggggwwwwwwwwwwwwwwwggggggggggggggdddddddddddddddgggggggggggggggggggggggggggggtgttt",
-    "tttgggggtgggggggggggggwwwwwwwwwwwwwwwgggggggggggggddddddddddddddddggggrgggggggggggggggggggggttggggtt",
-    "ttttttggtggggggggggggwwwwwwwwwwwwwwwwwggggggggggggddddddddddddddddggggggggggggggggggggggggggttggtttt",
-    "ttgtgtgtgggggggggggggwwwwwwwwwwwwwwwwwgggggggggddddddddgggggggggggggggggggggggggggggggggggggtggggttt",
-    "ttgtttgtgggggggggggggwwwwwwwwwwwwwwwwwgggggggggdddddddggggggggggggggggggggggggggggggggggggggggggtgtt",
-    "tttggtgttggggggggggggwwwwwwwwwwwwwwwwwgggggggggdddddddggggggggrgggggggggggggggggggggggggggggtttgtgtt",
-    "ttgggtgggggggggggggggwwwwwwwwwwwwwwwwwgggggggggdddddddgggggggrggggggggrgggggggggggggggggggggggttgttt",
-    "ttgtgtgtgggggggggggggwwwwwwwwwwwwwwwwwgggggggggdddddddggggggggggggggggggggggggggggggggggggggrtgttgtt",
-    "ttgtgttttggggggggggggwwwwwwwwwwwwwwwwwggggggggddddddddgggggggggggggggggggggggggrggggggggggggttttgttt",
-    "ttgttgtttgggggggggggggwwwwwwwwwwwwwwwggggggggdddddddddggggggggggggggggggggggggggggggggggggggttggtttt",
-    "ttttgtttggggggggrgggggwwwwwwwwwwwwwwwgggggggdddddggggggggggggggggggggggggggggggggggggggggggggttttgtt",
-    "ttttggtgtgggggggggggggggwwwwwwwwwwwggggggggdddddggggggggggggggggggggggggggggggggggggggggggggtggttgtt",
-    "tttgttgtgggggggggggggggggwwwwwwwwwggggggggdddddgggggggggggggggggrgggggggggggggggggggggggggggtttgggtt",
-    "tttgtttgtggggggggggggggggggggggggggggggggdddddgggggggggggggggggggggggggggggggggggggggggggggggtgttttt",
-    "ttggttgttggggggggggggggggrggggggggggggggdddddggggggggggggggggggggggggggggggggggggggggggggggggttttttt",
-    "tttgttgtttggggggggggggggggggggggggggggggdddddggggggggggggggggggggggggggggggggggggggggggggggtgggttgtt",
-    "tttggtgttggggggggggggggggggggggggggggggdddddggggggggggggggggggggggggggggggggggggggggggggggggtrgtggtt",
-    "ttgtttgttggggggggrggggggggggggggggggggdddddgggggggggggggggggggggg############ggggggrgggggggtgtttgttt",
-    "ttggggtgggtggggggggggggggggggggggrgggdddddggggggggggggggggggggggg#..........#ggggggggggggggtggggtttt",
-    "tttggggttttggggggggggggggggggggggggggdddddggggggggggggggggggggggg#..........#gggggggggggggtgtgggggtt",
-    "ttgtttgtggtgggggggggggggggggggggggggdddddgggggggggggggggggggggggg#..........#gggggggggggggttgtggggtt",
-    "ttttggggtggtggggggggggggggggggggggggdddddgggggggggggggggggggggggg#..........#ggggggggggggtgggtgtgttt",
-    "tttgggttgggtggggggggggggggggggggggggdddddgggggggggggggggggggggggg#..........#ggggggggggggttgtrgtggtt",
-    "ttgttgttggtttgggggggggggggggggggggggdddddgggggggggggggggggggggggg#..........#gggggggggggtgtttgttgttt",
-    "ttggttggggggtgggggggggggggggggggggggdddddgggggggggggggggggggggggg#..........#gggggggggggttttttgttttt",
-    "ttgggttgtgtgtgggggggggggggrgggggggggdddfffffffffggggggfffffffgggg#####.######ggggggggggtgtgttgtgggtt",
-    "ttttgtggttggttggggggggggggggggggggggdddfdggggggggggggddddddddddddddddddggggggggggggggggtttttgggtgttt",
-    "ttttgtggtggtttggggggggggrgggggggggggdddfdggggggggggggddddddddddddddddddgggggggggggggggtgttttgtgggttt",
-    "tttgttgttggtggttgggggggggggggggggggggddfddgggggggggggddddddddddddddddddggggggggggggggtgtttgtgggttttt",
-    "tttggtttgtggggrggggggggggggggggggggggddfddgggggggggggddddddddddddddddddgggggggggggggtgtgttggttgttgtt",
-    "tttttttgtrgtgggtggggggggggggggggggggggdfdddgggggggggggrgggggggggggggggggggrgggggggggtttggttgtgtttttt",
-    "ttgtggtttttttttttggggggggggggggggggggggfddddggggggggggggggggggggrgggggggggggggggggggtggtgtggtgtttttt",
-    "tttggggtttgtttgtgttgggggggggggggrggggggfddddgggggggggggggggggggggggggggggggggggggggtgtgtggtgtgttggtt",
-    "tttggttggtgtggggtgttgggggggggggggrggggggdddddgggggggggggggggggggggggggggggggrgggggttttrgttggttgttgtt",
-    "tttttgtgtgggtggggtgtgggggggggggggggggggggdddddggggggggggggggggggggggggggggggggggggttgttgttttgttttgtt",
-    "ttgtttgggttttggggtgttggggggggggggggggggggdddddgggggggggggggggggggggggggggggrggggtttttgtgtgtgtttgggtt",
-    "tttgtgtggtgtttttggggggttggggggggggggggggggdddddggggggggggggggggggggggggggggggtggtgtggttgggggttgttgtt",
-    "ttggttgtggtttgtgtggggttttggggggggggggggggggdddddgggggggggggggggggggggggggggggtggtttgttttggtgttggtttt",
-    "tttgttgtttggttgtgttttgttttgggggggggggggggggdddddggggggggggggggggggggggggggggtgggtgttgtgtgtgtgttgggtt",
-    "tttttggttggtggggtttgtttttgggggggggggggggggggdddddggggggrgggggggggggggggggtgttgttgttttttgtttgttggggtt",
-    "ttggtggtgtttttttgtgtgttggtgggtggggggggggggggdddddgggggggggggggggggggggggtggttttgttttttgggtttgtggtttt",
-    "ttttggtggtttggggttgttttgtgtgggttgggggggggggggdddddgggggggggggggggggggtggtgttggggggtggttttttttgggtgtt",
-    "ttgggtgtttggtggtggtgtgtgttttttggggggggrggggggdddddggggggggggggggrggggggttgtgtgggtgttgtttgtttttgtgttt",
-    "ttttttggttttttgggggttttgtggttgtgtttgggggggggggdddddggggggggggggrttggggtggttggtttgttgttgtgggtggggtttt",
-    "ttgtgtttttttgttttggggttttgtggtgggtttgtgtggggggdddddggggggggggttttgtttgggtgtgtggtgtggggtgtgtgtgtgggtt",
-    "tttttgttttttggttgttgtgttgggtgttttgttgtgtgtgtttdddddgtgtggtgtttgttgtgttgtttgtttgtgtggttttgtgttgggtttt",
-    "tttttttggtgggttggggrtgttttgtgggtttgtggttgtggggdddddggtttgttgttggtgtgttgttttgtgttttgtgttgttgttggttgtt",
-    "ttttgtgttggtggttgggtgggttttggggttgtgtgtggtgtttdddddtgggtgtgtttgtttttgtgtttgtggttttgggtttgtttgggggttt",
-    "ttgggtgtgggggtttgtttgtggttgtgttggtgtgggtgggtgtdddddggtttttgtggtttgtggttggttggttggtgtgtgggttgtggggrtt",
-    "ttttgtgtggttgtggtgttttgtgttgtggttgttttggtgttttdddddttggggtttggtgttgttgttgtgtggggttggtgtgtttttgtgtttt",
-    "ttgttttrtgtgttggttttggttgttgttggtttttgtrtgttttdddddggtttggttgrtggggtggtgtgttttgtggttgtttgtgttttttgtt",
-    "ttgtgggggttttgtttggtgtgttgggtgtttttttttttgtttggdddddgtggtgtgrtggggtttggtggtggggtttggggttttggtgtgtttt",
-    "tttttggtgtgttgtgttttggtgrtgtttggtgtggggtttggtggtgtttttttgtgtttgtttgtggtgggggtttgtttttttgttgtgtgggttt",
-    "tttgtgtgtggggrttgtggggtgtttggtggggggtgtggggtgtggtgggtggtttgggtttgtgttgttttggtgggggtttggggggttttgtttt",
-    "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "ttttttttttttttttttttttttttttttttttttttttttttttttdddttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "ttttttttttttggggttttttttttttggggggggttttttttggggdddgttttttttttttggggttttttttttttggggggggttttttttggtt",
+    "ttggggggttttttttttttggggttttttttttttggggggggttttdddtggggggggttttttttttttggggttttttttttttggggggggtttt",
+    "ttttttttggggggggttttttttttttggggttttttttttttggggdddgttttttttggggggggttttttttttttggggttttttttttttggtt",
+    "ttttggggttttttttttttggggggggttttttttggggggggttttddddttttggggttttttttttttggggggggttttttttggggggggtttt",
+    "ttttttttttttggggttttttttttttggggggggttttttttgggggdddttttttttttttggggttttttttttttggggggggttttttttggtt",
+    "ttggggggttttttttttttggggttttttttttttggggggggtttttdddggggggggttttttttttttggggttttttttttttggggggggtttt",
+    "ttttttttggggggggttttttttttttggggttttttttttttgggggdddttttttttggggggggttttttttttttggggttttttttttttggtt",
+    "ttggggggttttttttggggggggttttttttttttggggtttttttttdddggggggggttttttttggggggggttttttttttttggggtttttttt",
+    "ttttttttttttggggttttttttttttggggggggttttttttgggggdddttttttttttttggggttttttttttttggggggggttttttttggtt",
+    "ttggggggttttttttttttggggttttttttttttggggggggtttttddddgggggggttttttttttttggggttttttttttttggggggggtttt",
+    "ttttttttggggggggttttttttttttggggttttttttttttggggggdddtttttttggggggggttttttttttttggggttttttttttttggtt",
+    "ttggggggttttttttggggggggttttttttttttggggttttttttttdddgggggggttttttttggggggggttttttttttttggggtttttttt",
+    "ttttttttggggggggttttttttggggggggttttttttttttggggttdddtttttttggggggggttttttttggggggggttttttttttttggtt",
+    "ttggggggttttttttttttggggttttttttttttggggggggttttttdddgggggggttttttttttttggggttttttttttttggggggggtttt",
+    "ttttttttggggggggttttttttttttggggttttttttttttggggggddddttttttggggggggttttttttttttggggttttttttttttggtt",
+    "ttggggggttttttttggggggggttttttttttttggggttttttttttddddggggggttttttttggggggggttttttttttttggggtttttttt",
+    "ttttttttggggggggttttttttggggggggttttttttttttggggtttdddttttttggggggggttttttttggggggggttttttttttttggtt",
+    "ttggttttttttttttggggggggttttttttggggggggtttttttttttdddggttttttttttttggggggggttttttttggggggggtttttttt",
+    "ttttttttggggggggttttttttttttggggttttttttttttgggggggdddttttttggggggggttttttttttttggggttttttttttttggtt",
+    "ttggggggttttttttggggggggttttttttttttggggtttttttttttddddgggggttttttttggggggggttttttttttttggggtttttttt",
+    "ttttttttggggggggttttttttggggggggttttttttttttggggtttddddtttttggggggggttttttttggggggggttttttttttttggtt",
+    "ttggttttttttttttggggggggttttttttggggggggttttttttttttdddtttttttgtttttggggggggttttttttggggggggtttttttt",
+    "ttttttttggggttttttttttttggggggggttttttttggggggggttttdddttttttggggggggggtttttggggggggttttttttggggggtt",
+    "ttggggggttttttttggggggggttttttttttttggggttttttttttttdddtgttggtggggggggggggggttttttttttttggggtttttttt",
+    "ttttttttggggggggttttttttggggggggtttttttttggggggggggddddttggttggggggggggggtttggggggggttttttttttttggtt",
+    "ttggttttttttttttggggggggttttttttgggggggggggggggggggdddtggttgttggggggggggggggttttttttggggggggtttttttt",
+    "ttttttttggggttttttttttttggggggggttttttgggggggggggggdddgttgttggggggggggggggggggggggggttttttttggggggtt",
+    "ttggttttttttttttggggttttttttttttggggggggggggggggggddddtgttggtggggggggggggggggtttttttggggggggtttttttt",
+    "ttttttttggggggggtttttttttgggggggtttgggggttggttgtggdddgggggggggggggggggggggggggggggggttttttttttttggtt",
+    "ttggttttttttttttgggggttgttttttttggggggttggttgttgggdddgggggggggggggggggggggggggttttttggggggggtttttttt",
+    "ttttttttggggttttttttttttggtggggggggggtggttgttggttddddgggggggggggggggggggggggggggggggttttttttggggggtt",
+    "ttggttttttttttttggtgttttttggggggggggggttgttggttgtdddggggggggggggggggggggggggggggttttggggggggtttttttt",
+    "ttttggggggggtttttttttgttgttggggggggggtgttggttgttgdddgggggggg############gggggggggtttttttttttggggggtt",
+    "ttggttttttttttttggggttgttggggggggggggttggttgttggtdddgggggggg#..........#ggggggggggttggggggggtttttttt",
+    "ttttttttggggttttttttgttggttggggggggggggttgttggttddddgggggggg#..........#ggggggggggggttttttttggggggtt",
+    "ttggttttttttttttgggttggttgtgggggggggggtggtggttgtdddggggggggg#..........#ggggggggggttggggggggtttttttt",
+    "ttttggggggggtttttttggttgttggwwgggggggggtggttgttgdddggggggggg#..........#ggggggggggttttttttttggggggtt",
+    "ttggttttttttgggggggttgttggwwwwwwwwggggggggggggggdddggggggggg#..........#ggggggggggttggggtttttttttttt",
+    "ttttttttggggtttttgggttgwwwwwwwwwwwggggggggggggggdddggggggggg#..........#ggggggggggggttttttttggggggtt",
+    "ttggttttttttttttggggggwwwwwwwwwwwwgggggggggggggddddggggggggg#..........#gggtggttgtttggggggggtttttttt",
+    "ttttggggggggtttggggggwwwwwwwwwwwwwgggggggggggggdddgggggggggg#####.######ggggttgtttttttttttttggggggtt",
+    "ttggttttttttggggggggwwwwwwwwwwwwwwgggggggggggggdddggggggggdddddddddgggggggttgttgttttggggtttttttttttt",
+    "ttttggggggggttggggggwwwwwwwwwwwwwwgggggggggggggdddddddddddddddddddggggggttgttggtttttttttttttggggtttt",
+    "ttggttttttttttgggggggwwwwwwwwwwwwwwggggggggggggdddddddddddddddgggggggggggttggttgttttggggggggtttttttt",
+    "ttttggggggggttgggggggwwwwwwwwwwwwwwwwwwggggggggdddddddddggggggggggggggggtggttgttttttttttttttggggggtt",
+    "ttggttttttttgggggggggwwwwwwwwwwwwwwwwwwwgggggggddddggggggggggggggggggggggttgttgtttttggggtttttttttttt",
+    "ttttggggggggtttggggggwwwwwwwwwwwwwwwwwwwggggggggdddgggggggggggggggggggggtgttggttttttttttttttggggtttt",
+    "ttttttttttttgggggggggwwwwwwwwwwwwwwwwwwwggggggggdddggggggggggggggggggddgttggttgttgggggggtttttttttttt",
+    "ttttggggggggtttggggggwwwwwwwwwwwwwwwwwwwwggggggdddddggggggggggggggggdddgggttgttgttttttttttttggggggtt",
+    "ttggttttttttgggggggggwwwwwwwwwwwwwwwwwwwwggdddddddddddggggggggggggdddgggttgttgttttttggggtttttttttttt",
+    "ttttggggggggttttggggggwwwwwwwwwwwwwwwwwwgddddddddddgddddddddgdddddddgggggttggttgttttttttttttggggtttt",
+    "ttttttttttttgggggggggggwwwwwwwwwwwwwwwwwdddddggdddgggggdddddddddddgggggggggtttttggggggggtttttttttttt",
+    "ttttggggtttttttggggggggwwwwwwwwwwwwwwwwdddggggddddggggggggggggggggggggggggtgttggttttttttggggggggtttt",
+    "ttggttttttttggggggggggggggwwwwwwwwwwwwwdggggggdddggggggggggggggggggggggggggtggttttttggggtttttttttttt",
+    "ttttggggggggttttggggggggggggggwwwwwwwggggggggddddgggggggggggggggggggggggggggggggttttttttttttggggtttt",
+    "ttttttttttttggggggttgttgggggggggwggggggggggggdddgggggggggggggggggggggggggfffgffffgggggggtttttttttttt",
+    "ttttggggttttttttttgttggttgggggggggggggggggggddddggggggggggggggggggggggggggggggggfgttttttggggggggtttt",
+    "ttttttttttttggggtttggttgttggggggggggggggggggdddgggggggggggggggggggggggggggggggggfgggggggttttttttggtt",
+    "ttttggggggggtttttttttgttggtgggggggggggggggggdddttgttggggggggggggggggggggggggggggfggggtttttttggggtttt",
+    "ttttttttttttgggggttgttggttggggggggggggggggtddddgttggttgggggggggg############ggggfgggggggtttttttttttt",
+    "ttttggggttttttttttttggttgttggggggggggggggggdddttggttggtggggggggg#..........#gggggttggtttggggggggtttt",
+    "ttttttttttttggggtttttttttgggggggggggggggggtdddggttgttggggggggggg#..........#gggggggttgggttttttttggtt",
+    "ttggggggttttttttttttgttgtttgggggggggggggggddddttgttggttggggggggg#..........#gggggttgttttggggggggtttt",
+    "ttttttttttttgggggggtttttttttggggggggggggggddddgttggttgtggggggggg#..........#ggggtgttggtgtttttttttttt",
+    "ttttggggttttttttttttggggggggtttgggggggggggdddttggttgtggggggggggg#..........#ggggttggttttggggggggtttt",
+    "ttttttttttttggggttttttttttttgggggggffffgfffddggggggggggggggggggg#..........#ggggggttgttgttttttttggtt",
+    "ttggggggttttttttttttggggttttttttttggggttgddddggggggggggggggggggg#..........#ggggttgttgttggggggggtttt",
+    "ttttttttggggggggttttttttttttggggttttgtgttdddddddgggggggggggggggg#####.######gggggttggtttttttttttggtt",
+    "ttttggggttttttttttttggggggggttttttttgttggddddddddddggggggggggggggdddddggggggggggtggtttttggggggggtttt",
+    "ttttttttttttggggttttttttttttggggggggtttttdddgggddddddddgggggggdddddddggggggggggggttgttggttttttttggtt",
+    "ttggggggttttttttttttggggttttttttttttgttgtddddtttggdddddddddddddddddgggggggggggggggttgtttggggggggtttt",
+    "ttttttttggggggggttttttttttttggggttttttttttdddggggggggdddddddddddgggggggggggggggggggggtttttttttttggtt",
+    "ttggggggttttttttggggggggttttttttttttttggttdddttttggggggggggddggggggggggggggggggggggggtttggggtttttttt",
+    "ttttttttttttggggttttttttttttggggggggttttttddddggggggggggggggggggggggggggggggggggggggggggttttttttggtt",
+    "ttggggggttttttttttttggggttttttttttttgggttgddddttttgggggggggggggggggggggggggggggggggtttttggggggggtttt",
+    "ttttttttggggggggttttttttttttggggtttttttttttdddggggggggggggggggggggggggggggggggggggggttttttttttttggtt",
+    "ttggggggttttttttggggggggttttttttttttggggtttdddttttttgggggggggggggggggggggggggggtttttttttggggtttttttt",
+    "ttttttttggggggggttttttttggggggggtttttttttttddddgttttttggggggggggggggggggggggggggggggttttttttttttggtt",
+    "ttggggggttttttttttttggggttttttttttttggggggggdddtttttggggggggggggggggggggggggttttttttttttggggggggtttt",
+    "ttttttttggggggggttttttttttttggggttttttttttttdddgggggttttttggggggggggggggggttttttggggttttttttttttggtt",
+    "ttggggggttttttttggggggggttttttttttttggggttttdddtttttggggggggtgggggggggggggggttttttttttttggggtttttttt",
+    "ttttttttggggggggttttttttggggggggttttttttttttddddttttttttttttggggggggttttttttggggggggttttttttttttggtt",
+    "ttggttttttttttttggggggggttttttttggggggggttttddddttttggggttttttttttttggggggggttttttttggggggggtttttttt",
+    "ttttttttggggggggttttttttttttggggttttttttttttgdddggggttttttttggggggggttttttttttttggggttttttttttttggtt",
+    "ttggggggttttttttggggggggttttttttttttggggtttttdddttttggggggggttttttttggggggggttttttttttttggggtttttttt",
+    "ttttttttggggggggttttttttggggggggttttttttttttgdddttttttttttttggggggggttttttttggggggggttttttttttttggtt",
+    "ttggttttttttttttggggggggttttttttggggggggtttttdddttttggggttttttttttttggggggggttttttttggggggggtttttttt",
+    "ttttttttggggttttttttttttggggggggttttttttgggggddddtttttttttttggggttttttttttttggggggggttttttttggggggtt",
+    "ttggggggttttttttggggggggttttttttttttggggttttttdddtttggggggggttttttttggggggggttttttttttttggggtttttttt",
+    "ttttttttggggggggttttttttggggggggttttttttttttggdddtttttttttttggggggggttttttttggggggggttttttttttttggtt",
+    "ttggttttttttttttggggggggttttttttggggggggttttttdddtttggggttttttttttttggggggggttttttttggggggggtttttttt",
+    "ttttttttggggttttttttttttggggggggttttttttggggggdddtttttttttttggggttttttttttttggggggggttttttttggggggtt",
+    "ttggttttttttttttggggttttttttttttggggggggttttttddddggggggttttttttttttggggttttttttttttggggggggtttttttt",
+    "ttttttttggggggggttttttttggggggggttttttttttttggddddttttttttttggggggggttttttttggggggggttttttttttttggtt",
+    "ttggttttttttttttggggggggttttttttggggggggtttttttdddttggggttttttttttttggggggggttttttttggggggggtttttttt",
+    "ttttttttggggttttttttttttggggggggttttttttgggggggdddttttttttttggggttttttttttttggggggggttttttttggggggtt",
+    "tttttttttttttttttttttttttttttttttttttttttttttttdddtttttttttttttttttttttttttttttttttttttttttttttttttt",
     "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+  ],
+  "assets": [
+    {
+      "id": "bed",
+      "at": [
+        61,
+        35
+      ],
+      "variant": 0
+    },
+    {
+      "id": "shelf",
+      "at": [
+        68,
+        35
+      ],
+      "variant": 0
+    },
+    {
+      "id": "table",
+      "at": [
+        67,
+        38
+      ],
+      "variant": 0
+    },
+    {
+      "id": "chair",
+      "at": [
+        69,
+        39
+      ],
+      "variant": 0
+    },
+    {
+      "id": "rug",
+      "at": [
+        64,
+        38
+      ],
+      "variant": 0
+    },
+    {
+      "id": "lamp",
+      "at": [
+        65,
+        38
+      ],
+      "variant": 0
+    },
+    {
+      "id": "stove",
+      "at": [
+        70,
+        39
+      ],
+      "variant": 0
+    },
+    {
+      "id": "barrel",
+      "at": [
+        61,
+        40
+      ],
+      "variant": 0
+    },
+    {
+      "id": "window",
+      "at": [
+        62,
+        34
+      ],
+      "variant": 0
+    },
+    {
+      "id": "window",
+      "at": [
+        68,
+        34
+      ],
+      "variant": 0
+    },
+    {
+      "id": "window",
+      "at": [
+        61,
+        42
+      ],
+      "variant": 0
+    },
+    {
+      "id": "window",
+      "at": [
+        69,
+        42
+      ],
+      "variant": 0
+    },
+    {
+      "id": "steps",
+      "at": [
+        64,
+        43
+      ],
+      "variant": 0
+    },
+    {
+      "id": "crate",
+      "at": [
+        72,
+        40
+      ],
+      "variant": 0
+    },
+    {
+      "id": "barrel",
+      "at": [
+        73,
+        40
+      ],
+      "variant": 0
+    },
+    {
+      "id": "lantern_post",
+      "at": [
+        67,
+        43
+      ],
+      "variant": 0
+    },
+    {
+      "id": "bed",
+      "at": [
+        65,
+        62
+      ],
+      "variant": 0
+    },
+    {
+      "id": "shelf",
+      "at": [
+        72,
+        62
+      ],
+      "variant": 0
+    },
+    {
+      "id": "table",
+      "at": [
+        70,
+        65
+      ],
+      "variant": 0
+    },
+    {
+      "id": "chair",
+      "at": [
+        72,
+        66
+      ],
+      "variant": 0
+    },
+    {
+      "id": "rug",
+      "at": [
+        68,
+        65
+      ],
+      "variant": 0
+    },
+    {
+      "id": "stove",
+      "at": [
+        74,
+        66
+      ],
+      "variant": 0
+    },
+    {
+      "id": "window",
+      "at": [
+        66,
+        61
+      ],
+      "variant": 0
+    },
+    {
+      "id": "steps",
+      "at": [
+        68,
+        70
+      ],
+      "variant": 0
+    },
+    {
+      "id": "log",
+      "at": [
+        40,
+        39
+      ],
+      "variant": 0
+    },
+    {
+      "id": "stump",
+      "at": [
+        43,
+        41
+      ],
+      "variant": 0
+    },
+    {
+      "id": "dead_tree",
+      "at": [
+        39,
+        35
+      ],
+      "variant": 0
+    },
+    {
+      "id": "cart",
+      "at": [
+        73,
+        54
+      ],
+      "variant": 0
+    },
+    {
+      "id": "sign",
+      "at": [
+        51,
+        46
+      ],
+      "variant": 0
+    },
+    {
+      "id": "rock",
+      "at": [
+        35,
+        56
+      ],
+      "variant": 0
+    },
+    {
+      "id": "small_rock",
+      "at": [
+        34,
+        57
+      ],
+      "variant": 0
+    },
+    {
+      "id": "rock",
+      "at": [
+        23,
+        54
+      ],
+      "variant": 0
+    },
+    {
+      "id": "rock",
+      "at": [
+        37,
+        40
+      ],
+      "variant": 0
+    },
+    {
+      "id": "broken_fence",
+      "at": [
+        78,
+        57
+      ],
+      "variant": 0
+    },
+    {
+      "id": "log",
+      "at": [
+        53,
+        62
+      ],
+      "variant": 0
+    },
+    {
+      "id": "roots",
+      "at": [
+        43,
+        37
+      ],
+      "variant": 0
+    },
+    {
+      "id": "roots",
+      "at": [
+        77,
+        46
+      ],
+      "variant": 0
+    },
+    {
+      "id": "stump",
+      "at": [
+        77,
+        60
+      ],
+      "variant": 0
+    },
+    {
+      "id": "fern",
+      "at": [
+        40,
+        42
+      ],
+      "variant": 0
+    },
+    {
+      "id": "fern",
+      "at": [
+        41,
+        43
+      ],
+      "variant": 1
+    },
+    {
+      "id": "fern",
+      "at": [
+        42,
+        42
+      ],
+      "variant": 2
+    },
+    {
+      "id": "fern",
+      "at": [
+        45,
+        36
+      ],
+      "variant": 0
+    },
+    {
+      "id": "fern",
+      "at": [
+        44,
+        38
+      ],
+      "variant": 1
+    },
+    {
+      "id": "fern",
+      "at": [
+        76,
+        45
+      ],
+      "variant": 2
+    },
+    {
+      "id": "fern",
+      "at": [
+        75,
+        46
+      ],
+      "variant": 0
+    },
+    {
+      "id": "fern",
+      "at": [
+        75,
+        47
+      ],
+      "variant": 1
+    },
+    {
+      "id": "fern",
+      "at": [
+        38,
+        56
+      ],
+      "variant": 2
+    },
+    {
+      "id": "fern",
+      "at": [
+        39,
+        56
+      ],
+      "variant": 0
+    },
+    {
+      "id": "fern",
+      "at": [
+        25,
+        35
+      ],
+      "variant": 1
+    },
+    {
+      "id": "bush",
+      "at": [
+        42,
+        40
+      ],
+      "variant": 0
+    },
+    {
+      "id": "bush",
+      "at": [
+        44,
+        35
+      ],
+      "variant": 1
+    },
+    {
+      "id": "bush",
+      "at": [
+        75,
+        43
+      ],
+      "variant": 2
+    },
+    {
+      "id": "bush",
+      "at": [
+        77,
+        44
+      ],
+      "variant": 0
+    },
+    {
+      "id": "bush",
+      "at": [
+        59,
+        40
+      ],
+      "variant": 1
+    },
+    {
+      "id": "bush",
+      "at": [
+        72,
+        37
+      ],
+      "variant": 2
+    },
+    {
+      "id": "bush",
+      "at": [
+        73,
+        38
+      ],
+      "variant": 0
+    },
+    {
+      "id": "bush",
+      "at": [
+        22,
+        39
+      ],
+      "variant": 1
+    },
+    {
+      "id": "bush",
+      "at": [
+        23,
+        38
+      ],
+      "variant": 2
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        40,
+        44
+      ],
+      "variant": 0
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        41,
+        45
+      ],
+      "variant": 1
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        38,
+        53
+      ],
+      "variant": 2
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        39,
+        54
+      ],
+      "variant": 0
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        37,
+        55
+      ],
+      "variant": 1
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        60,
+        43
+      ],
+      "variant": 2
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        62,
+        43
+      ],
+      "variant": 0
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        71,
+        42
+      ],
+      "variant": 1
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        72,
+        43
+      ],
+      "variant": 2
+    },
+    {
+      "id": "tall_grass",
+      "at": [
+        77,
+        58
+      ],
+      "variant": 0
+    },
+    {
+      "id": "moss",
+      "at": [
+        35,
+        57
+      ],
+      "variant": 0
+    },
+    {
+      "id": "moss",
+      "at": [
+        36,
+        56
+      ],
+      "variant": 1
+    },
+    {
+      "id": "moss",
+      "at": [
+        23,
+        55
+      ],
+      "variant": 2
+    },
+    {
+      "id": "moss",
+      "at": [
+        24,
+        54
+      ],
+      "variant": 0
+    },
+    {
+      "id": "moss",
+      "at": [
+        38,
+        40
+      ],
+      "variant": 1
+    },
+    {
+      "id": "moss",
+      "at": [
+        43,
+        40
+      ],
+      "variant": 2
+    },
+    {
+      "id": "moss",
+      "at": [
+        54,
+        63
+      ],
+      "variant": 0
+    },
+    {
+      "id": "flowers",
+      "at": [
+        48,
+        46
+      ],
+      "variant": 0
+    },
+    {
+      "id": "flowers",
+      "at": [
+        47,
+        46
+      ],
+      "variant": 1
+    },
+    {
+      "id": "flowers",
+      "at": [
+        47,
+        47
+      ],
+      "variant": 2
+    },
+    {
+      "id": "flowers",
+      "at": [
+        55,
+        47
+      ],
+      "variant": 0
+    },
+    {
+      "id": "flowers",
+      "at": [
+        56,
+        47
+      ],
+      "variant": 1
+    },
+    {
+      "id": "flowers",
+      "at": [
+        36,
+        36
+      ],
+      "variant": 2
+    },
+    {
+      "id": "flowers",
+      "at": [
+        37,
+        36
+      ],
+      "variant": 0
+    },
+    {
+      "id": "flowers",
+      "at": [
+        70,
+        44
+      ],
+      "variant": 1
+    },
+    {
+      "id": "leaves",
+      "at": [
+        43,
+        38
+      ],
+      "variant": 0
+    },
+    {
+      "id": "leaves",
+      "at": [
+        44,
+        39
+      ],
+      "variant": 1
+    },
+    {
+      "id": "leaves",
+      "at": [
+        45,
+        40
+      ],
+      "variant": 2
+    },
+    {
+      "id": "leaves",
+      "at": [
+        53,
+        63
+      ],
+      "variant": 0
+    },
+    {
+      "id": "leaves",
+      "at": [
+        54,
+        64
+      ],
+      "variant": 1
+    },
+    {
+      "id": "leaves",
+      "at": [
+        76,
+        47
+      ],
+      "variant": 2
+    },
+    {
+      "id": "leaves",
+      "at": [
+        78,
+        48
+      ],
+      "variant": 0
+    },
+    {
+      "id": "short_grass",
+      "at": [
+        46,
+        49
+      ],
+      "variant": 0
+    },
+    {
+      "id": "short_grass",
+      "at": [
+        45,
+        50
+      ],
+      "variant": 1
+    },
+    {
+      "id": "short_grass",
+      "at": [
+        46,
+        52
+      ],
+      "variant": 2
+    },
+    {
+      "id": "short_grass",
+      "at": [
+        53,
+        51
+      ],
+      "variant": 0
+    },
+    {
+      "id": "short_grass",
+      "at": [
+        54,
+        51
+      ],
+      "variant": 1
+    },
+    {
+      "id": "short_grass",
+      "at": [
+        56,
+        52
+      ],
+      "variant": 2
+    },
+    {
+      "id": "short_grass",
+      "at": [
+        57,
+        52
+      ],
+      "variant": 0
+    }
   ]
 }

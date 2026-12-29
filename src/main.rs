@@ -7,6 +7,7 @@ use resinal::{
     camera::Camera,
     config,
     game::{Action, Game},
+    inspection::{location, LOCATIONS},
     lighting::Light,
     visibility::{Discovery, LitRoom, Perception, Vision},
     weather::Weather,
@@ -63,6 +64,36 @@ async fn main() {
     };
     let world = World::load(map).expect("embedded map must be valid");
     let mut game = Game::new(world);
+    let args: Vec<String> = std::env::args().collect();
+    let argument = |name: &str| {
+        args.iter()
+            .position(|a| a == name)
+            .and_then(|i| args.get(i + 1))
+    };
+    let inspect = argument("--inspect");
+    if let Some(name) = inspect {
+        let Some(p) = location(name) else {
+            eprintln!("Unknown inspection location: {name}");
+            return;
+        };
+        game.player.x = p[0];
+        game.player.y = p[1];
+    }
+    let capture_dir = argument("--capture-dir");
+    if let Some(path) = capture_dir {
+        std::fs::create_dir_all(path).expect("create capture directory");
+    }
+    let tour = args.iter().any(|a| a == "--tour");
+    let mut inspect_index = inspect
+        .and_then(|name| LOCATIONS.iter().position(|(n, _)| n == name))
+        .unwrap_or(0);
+    if tour {
+        let p = LOCATIONS[0].1;
+        game.player.x = p[0];
+        game.player.y = p[1];
+    }
+    let mut inspection_frame = 0_usize;
+    let mut frame_samples = Vec::with_capacity(120);
     let mut artwork = art_renderer::ArtRenderer::new(&game.world, Density::Eight);
     let mut camera = Camera::new(game.player.x, game.player.y);
     let mut vision = Vision::new(&game.world);
@@ -110,6 +141,13 @@ async fn main() {
         let frame_started = std::time::Instant::now();
         let frame_dt = get_frame_time();
         let dt = frame_dt.clamp(0.0, 0.1);
+        if debug && is_key_pressed(KeyCode::F6) {
+            inspect_index = (inspect_index + 1) % LOCATIONS.len();
+            let p = LOCATIONS[inspect_index].1;
+            game.player.x = p[0];
+            game.player.y = p[1];
+            camera = Camera::new(p[0], p[1]);
+        }
         if is_key_pressed(KeyCode::Escape) {
             paused = !paused;
         }
@@ -639,6 +677,32 @@ async fn main() {
                 14,
                 WHITE,
             );
+        }
+        if capture_dir.is_some() {
+            if inspection_frame >= 30 {
+                frame_samples.push(frame_dt * 1000.0);
+            }
+            inspection_frame += 1;
+            if inspection_frame == 120 {
+                let mode = if debug_full { "full" } else { "lantern" };
+                let name = inspect.map_or(LOCATIONS[inspect_index].0, String::as_str);
+                if let Some(dir) = capture_dir {
+                    get_screen_data().export_png(&format!("{dir}/{name}-{mode}.png"));
+                }
+                frame_samples.sort_by(f32::total_cmp);
+                let mean = frame_samples.iter().sum::<f32>() / frame_samples.len() as f32;
+                println!("INSPECT {name} {mode}: {} frames mean {:.2} ms p95 {:.2} ms; cache chunks {} misses {}",frame_samples.len(),mean,frame_samples[frame_samples.len()*95/100],artwork.cached_chunks(),artwork.misses);
+                if !tour || inspect_index + 1 == LOCATIONS.len() {
+                    break;
+                }
+                inspect_index += 1;
+                inspection_frame = 0;
+                frame_samples.clear();
+                let p = LOCATIONS[inspect_index].1;
+                game.player.x = p[0];
+                game.player.y = p[1];
+                camera = Camera::new(p[0], p[1]);
+            }
         }
         let frame_target = std::time::Duration::from_secs_f64(1.0 / fps_limit as f64);
         if let Some(remaining) = frame_target.checked_sub(frame_started.elapsed()) {

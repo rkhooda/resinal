@@ -10,3 +10,5 @@ pub mod visibility;
 pub mod weather;
 
 pub mod environment;
+
+pub mod inspection;
