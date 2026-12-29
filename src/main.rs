@@ -136,6 +136,7 @@ async fn main() {
     let mut debug_collision = false;
     let mut debug_fov = false;
     let mut debug_light = false;
+    let mut pacer = resinal::pacing::FramePacer::new(fps_limit);
     let mut time = 0.0f64;
     loop {
         let frame_started = std::time::Instant::now();
@@ -237,7 +238,7 @@ async fn main() {
             break;
         }
         let previous = [game.player.x, game.player.y];
-        if !paused {
+        if !paused && capture_dir.is_none() {
             let x = (is_key_down(KeyCode::D) || is_key_down(KeyCode::Right)) as i32
                 - (is_key_down(KeyCode::A) || is_key_down(KeyCode::Left)) as i32;
             let y = (is_key_down(KeyCode::S) || is_key_down(KeyCode::Down)) as i32
@@ -249,6 +250,9 @@ async fn main() {
                 },
                 dt,
             );
+            time += dt as f64;
+        }
+        if capture_dir.is_some() && !paused {
             time += dt as f64;
         }
         if let Some(engine) = &audio {
@@ -608,13 +612,13 @@ async fn main() {
                 game.player.y,
                 camera.x,
                 camera.y,
-                visible, vision.calculations, if lantern.enabled { 2 } else { 1 }, rain_count, artwork.cached_chunks(), artwork.misses
+                visible, vision.calculations, if lantern.enabled { 2 } else { 1 }, rain_count, artwork.cached_chunks(), artwork.misses()
             );
-            draw_rectangle(14.0, 72.0, 480.0, 120.0, Color::from_rgba(0, 0, 0, 190));
+            draw_rectangle(14.0, 72.0, 520.0, 150.0, Color::from_rgba(0, 0, 0, 190));
             text(
                 "1 full light  2 collision  3 FOV  4 light  5 density  [ ] zoom",
                 24.0,
-                168.0,
+                188.0,
                 13,
                 WHITE,
             );
@@ -691,7 +695,7 @@ async fn main() {
                 }
                 frame_samples.sort_by(f32::total_cmp);
                 let mean = frame_samples.iter().sum::<f32>() / frame_samples.len() as f32;
-                println!("INSPECT {name} {mode}: {} frames mean {:.2} ms p95 {:.2} ms; cache chunks {} misses {}",frame_samples.len(),mean,frame_samples[frame_samples.len()*95/100],artwork.cached_chunks(),artwork.misses);
+                println!("INSPECT {name} {mode}: {} frames mean {:.2} ms p95 {:.2} ms; cache chunks {} misses {}",frame_samples.len(),mean,frame_samples[frame_samples.len()*95/100],artwork.cached_chunks(),artwork.misses());
                 if !tour || inspect_index + 1 == LOCATIONS.len() {
                     break;
                 }
@@ -704,7 +708,8 @@ async fn main() {
                 camera = Camera::new(p[0], p[1]);
             }
         }
-        let frame_target = std::time::Duration::from_secs_f64(1.0 / fps_limit as f64);
+        let frame_target =
+            std::time::Duration::from_secs_f64(pacer.update(fps_limit, frame_dt as f64));
         if let Some(remaining) = frame_target.checked_sub(frame_started.elapsed()) {
             std::thread::sleep(remaining);
         }

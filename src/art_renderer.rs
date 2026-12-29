@@ -1,14 +1,14 @@
 //! Bounded static texture cache; animated accents never regenerate static artwork.
 use macroquad::prelude::*;
+use resinal::art_cache::ArtCache;
 use resinal::{
     art::{self, Density},
     environment::{Environment, Layer},
     world::World,
 };
-use std::collections::HashMap;
 const CHUNK: i32 = 8;
-// Four 192×320 RGBA textures per full-density chunk; bounded GPU payload ~30 MiB.
-const LIMIT: usize = 32;
+// Four 192×320 RGBA textures per full-density chunk; 80-chunk ceiling; empty layers allocate no GPU texture.
+const LIMIT: usize = 80;
 const GW: u32 = 3;
 const GH: u32 = 5;
 #[derive(Clone, Copy, Debug)]
@@ -18,16 +18,10 @@ pub enum RenderLayer {
     Canopy = 2,
     Roof = 3,
 }
-struct Chunk {
-    textures: [Texture2D; 4],
-    used: u64,
-}
 pub struct ArtRenderer {
-    chunks: HashMap<(i32, i32), Chunk>,
+    chunks: ArtCache<[Option<Texture2D>; 4]>,
     pub density: Density,
-    tick: u64,
     pub environment: Environment,
-    pub misses: u64,
 }
 fn bitmap(ch: u8) -> [u8; 5] {
     match ch {
@@ -62,11 +56,9 @@ fn bitmap(ch: u8) -> [u8; 5] {
 impl ArtRenderer {
     pub fn new(world: &World, density: Density) -> Self {
         Self {
-            chunks: HashMap::with_capacity(LIMIT),
+            chunks: ArtCache::new(LIMIT),
             density,
-            tick: 0,
             environment: Environment::new(world),
-            misses: 0,
         }
     }
     pub fn set_density(&mut self, density: Density) {
@@ -79,40 +71,23 @@ impl ArtRenderer {
         self.chunks.len()
     }
     pub fn prepare(&mut self, world: &World, bounds: [i32; 4]) {
-        self.tick += 1;
         let [minx, miny, maxx, maxy] = bounds;
         if minx >= maxx || miny >= maxy {
             return;
         }
+        let nx = (maxx - 1).div_euclid(CHUNK) - minx.div_euclid(CHUNK) + 1;
+        let ny = (maxy - 1).div_euclid(CHUNK) - miny.div_euclid(CHUNK) + 1;
+        self.chunks.begin_frame((nx * ny) as usize);
         for cy in miny.div_euclid(CHUNK)..=(maxy - 1).div_euclid(CHUNK) {
             for cx in minx.div_euclid(CHUNK)..=(maxx - 1).div_euclid(CHUNK) {
-                let key = (cx, cy);
-                if !self.chunks.contains_key(&key) {
-                    if self.chunks.len() >= LIMIT {
-                        if let Some(old) = self
-                            .chunks
-                            .iter()
-                            .min_by_key(|(k, c)| (c.used, **k))
-                            .map(|(k, _)| *k)
-                        {
-                            self.chunks.remove(&old);
-                        }
-                    }
-                    let textures = make_chunk(world, &self.environment, key, self.density);
-                    self.chunks.insert(
-                        key,
-                        Chunk {
-                            textures,
-                            used: self.tick,
-                        },
-                    );
-                    self.misses += 1;
-                }
-                if let Some(chunk) = self.chunks.get_mut(&key) {
-                    chunk.used = self.tick;
-                }
+                self.chunks.ensure((cx, cy), || {
+                    make_chunk(world, &self.environment, (cx, cy), self.density)
+                });
             }
         }
+    }
+    pub fn misses(&self) -> u64 {
+        self.chunks.misses
     }
     pub fn draw(
         &self,
@@ -125,8 +100,11 @@ impl ArtRenderer {
     ) {
         let (key, source) = tile_source(tile, self.density);
         if let Some(chunk) = self.chunks.get(&key) {
+            let Some(texture) = &chunk[layer as usize] else {
+                return;
+            };
             draw_texture_ex(
-                &chunk.textures[layer as usize],
+                texture,
                 position[0] + offset,
                 position[1],
                 tint,
@@ -156,7 +134,7 @@ fn make_chunk(
     environment: &Environment,
     key: (i32, i32),
     density: Density,
-) -> [Texture2D; 4] {
+) -> [Option<Texture2D>; 4] {
     let n = density.cells();
     let width = CHUNK as u32 * n as u32 * GW;
     let height = CHUNK as u32 * n as u32 * GH;
@@ -210,9 +188,12 @@ fn make_chunk(
         }
     }
     images.map(|image| {
+        if image.bytes.as_chunks::<4>().0.iter().all(|p| p[3] == 0) {
+            return None;
+        }
         let texture = Texture2D::from_image(&image);
         texture.set_filter(FilterMode::Nearest);
-        texture
+        Some(texture)
     })
 }
 #[cfg(test)]

@@ -12,3 +12,7 @@ pub mod weather;
 pub mod environment;
 
 pub mod inspection;
+
+pub mod pacing;
+
+pub mod art_cache;
